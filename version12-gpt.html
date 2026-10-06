@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cyber Threat Globe — version12-gpt</title>
+<style>
+:root{
+  --bg:#02050d;--glow-a:rgba(31,194,221,.24);--glow-b:rgba(21,156,190,.18);--glow-c:rgba(8,50,69,.17);
+  --accent:#7df1ff;--accent2:#68efff;--text:#c9f6ff;--muted:#a9eefa;--panel:rgba(3,10,18,.58);--panel-border:rgba(116,235,255,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{background:radial-gradient(circle at 76% 4%,var(--glow-a),transparent 23%),radial-gradient(circle at 14% 96%,var(--glow-b),transparent 26%),radial-gradient(circle at 50% 44%,var(--glow-c),transparent 36%),var(--bg);transition:background .3s ease}
+body[data-theme="alert"]{--bg:#080307;--glow-a:rgba(255,42,72,.22);--glow-b:rgba(255,103,40,.13);--glow-c:rgba(95,10,22,.22);--accent:#ff677d;--accent2:#ff334e;--text:#ffe9ed;--muted:#ffb3bd;--panel:rgba(22,5,10,.62);--panel-border:rgba(255,93,116,.18)}
+body[data-theme="violet"]{--bg:#05030d;--glow-a:rgba(137,79,255,.23);--glow-b:rgba(79,173,255,.15);--glow-c:rgba(73,30,123,.22);--accent:#c79cff;--accent2:#9d6cff;--text:#f1eaff;--muted:#d0b8ff;--panel:rgba(10,6,25,.62);--panel-border:rgba(176,133,255,.18)}
+#app{position:relative;width:100%;height:100%}
+#globeStage{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;transition:width .48s cubic-bezier(.2,.8,.2,1),height .48s cubic-bezier(.2,.8,.2,1)}
+body.detail-open #globeStage{width:50%}
+#globeStage canvas{display:block;position:absolute;left:0;top:0;width:100%!important;height:100%!important}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 46%,rgba(0,0,0,.18) 72%,rgba(0,0,0,.54) 100%);z-index:3}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.13;z-index:4;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E");mix-blend-mode:screen}
+.hud{position:absolute;left:28px;top:24px;z-index:8;color:var(--text);pointer-events:none;letter-spacing:.13em;text-transform:uppercase;font-size:10px;opacity:.82}.hud strong{display:block;color:var(--accent);font-size:12px;margin-bottom:7px;letter-spacing:.18em}
+.status{position:absolute;right:28px;top:24px;z-index:8;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.82;pointer-events:none}.status i{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2);animation:pulse 1.8s infinite}@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+body.detail-open .status{display:none}
+.controls{position:absolute;left:28px;top:86px;z-index:9;display:flex;gap:8px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 56px)}
+body.detail-open .controls{max-width:calc(50vw - 42px)}
+.segmented{display:flex;gap:6px;padding:6px;border-radius:14px;border:1px solid var(--panel-border);background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.28)}
+.btn{appearance:none;border:0;cursor:pointer;padding:10px 12px;border-radius:10px;background:transparent;color:var(--muted);font-size:10px;letter-spacing:.09em;text-transform:uppercase;transition:.2s}.btn:hover{background:rgba(255,255,255,.07);color:#fff}.btn.active{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 0 16px color-mix(in srgb,var(--accent) 18%,transparent)}
+.theme-label{display:flex;align-items:center;padding:0 3px;color:var(--muted);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.select-wrap{position:relative}.select-wrap label{position:absolute;left:10px;top:5px;color:var(--muted);font-size:8px;letter-spacing:.1em;text-transform:uppercase;pointer-events:none;z-index:1}.select-wrap select{appearance:none;min-width:142px;height:46px;padding:18px 30px 5px 10px;border:1px solid var(--panel-border);border-radius:12px;background:var(--panel);color:#e8fbff;font-size:10px;outline:none;cursor:pointer;backdrop-filter:blur(12px)}.select-wrap:after{content:'⌄';position:absolute;right:10px;top:15px;color:var(--accent);font-size:12px;pointer-events:none}.select-wrap.country select{min-width:170px}
+.filter-shell{position:relative}
+.filter-trigger{height:46px;padding:0 14px;display:flex;align-items:center;gap:8px;border:1px solid var(--panel-border);background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.22)}
+.filter-trigger .chev{font-size:12px;color:var(--accent);transition:transform .2s ease}.filter-trigger.open .chev{transform:rotate(180deg)}
+.filter-badge{display:none;min-width:18px;height:18px;padding:0 5px;border-radius:999px;align-items:center;justify-content:center;background:color-mix(in srgb,var(--accent) 22%,transparent);border:1px solid color-mix(in srgb,var(--accent) 38%,transparent);color:#fff;font-size:9px;box-shadow:0 0 14px color-mix(in srgb,var(--accent) 18%,transparent)}
+.filter-badge.visible{display:inline-flex}
+.filter-panel{position:absolute;left:0;top:56px;width:460px;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;border-radius:16px;border:1px solid var(--panel-border);background:color-mix(in srgb,var(--panel) 92%,#02050d 8%);backdrop-filter:blur(20px);box-shadow:0 28px 80px rgba(0,0,0,.48),0 0 38px color-mix(in srgb,var(--accent) 7%,transparent);opacity:0;visibility:hidden;transform:translateY(-6px) scale(.985);transform-origin:top left;transition:.18s ease;z-index:25}
+.filter-panel.open{opacity:1;visibility:visible;transform:translateY(0) scale(1)}
+.filter-panel-head{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;padding:2px 2px 6px;color:#fff;font-size:10px;letter-spacing:.12em;text-transform:uppercase}.filter-panel-head span:last-child{color:var(--muted);font-size:8px;font-weight:400}
+.filter-panel .select-wrap select{width:100%;min-width:0;background:rgba(1,6,14,.74)}
+.toggle-row{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 12px;border:1px solid var(--panel-border);border-radius:12px;background:rgba(255,255,255,.025);cursor:pointer}.toggle-copy strong{display:block;color:#f5fcff;font-size:10px;letter-spacing:.04em}.toggle-copy small{display:block;margin-top:4px;color:var(--muted);font-size:9px;line-height:1.35}.toggle-row input{position:absolute;opacity:0;pointer-events:none}.switch{position:relative;width:38px;height:21px;flex:none;border-radius:999px;background:rgba(255,255,255,.09);border:1px solid var(--panel-border);transition:.2s}.switch:after{content:"";position:absolute;top:3px;left:3px;width:13px;height:13px;border-radius:50%;background:#9cafb7;transition:.2s;box-shadow:0 0 6px rgba(0,0,0,.4)}.toggle-row input:checked+.switch{background:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:0 0 18px color-mix(in srgb,var(--accent) 18%,transparent)}.toggle-row input:checked+.switch:after{left:20px;background:#fff;box-shadow:0 0 11px var(--accent)}
+.country-label{position:absolute;transform:translate(-50%,-50%);color:rgba(239,250,255,.84);font-size:8px;line-height:1;letter-spacing:.095em;text-transform:uppercase;white-space:nowrap;text-shadow:0 0 5px rgba(0,0,0,.95),0 0 7px color-mix(in srgb,var(--accent) 42%,transparent),0 0 15px color-mix(in srgb,var(--accent) 18%,transparent);opacity:.8;font-weight:560}
+.country-label.selected-label{color:#fff;opacity:1;text-shadow:0 0 7px var(--accent),0 0 18px color-mix(in srgb,var(--accent) 45%,transparent)}
+
+.mode-badge{position:absolute;left:28px;bottom:28px;z-index:8;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--panel-border);color:var(--muted);font-size:11px;letter-spacing:.06em;backdrop-filter:blur(12px);pointer-events:none}.mode-badge b{color:#fff}
+.legend{position:absolute;right:28px;bottom:28px;z-index:8;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border);backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.26)}body.detail-open .legend{display:none}.legend-title{color:#fff;font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:9px}.legend-row{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;margin:5px 0}.legend-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.labels{position:absolute;inset:0;pointer-events:none;z-index:7;overflow:hidden}.city-label{position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:10px;line-height:1;letter-spacing:.04em;white-space:nowrap;text-shadow:0 0 8px color-mix(in srgb,var(--accent) 70%,transparent),0 0 18px color-mix(in srgb,var(--accent) 38%,transparent),0 1px 1px rgba(0,0,0,.7);opacity:.96}.city-label::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:6px;vertical-align:1px;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.tooltip{position:fixed;z-index:40;display:none;pointer-events:none;padding:10px 12px;border:1px solid var(--panel-border);border-radius:10px;background:rgba(2,8,16,.9);backdrop-filter:blur(10px);color:#dffaff;font-size:11px;box-shadow:0 12px 40px rgba(0,0,0,.35);transform:translate(13px,13px)}.tooltip strong{display:block;font-size:12px;color:#fff;margin-bottom:4px}.tooltip .risk{font-weight:700;margin-top:4px}
+.news-panel{position:absolute;right:0;top:0;width:50%;height:100%;z-index:30;transform:translateX(102%);transition:transform .48s cubic-bezier(.2,.8,.2,1);background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 94%,#0d1a24 6%),color-mix(in srgb,var(--bg) 98%,#000 2%));border-left:1px solid var(--panel-border);box-shadow:-30px 0 80px rgba(0,0,0,.36);color:var(--text);overflow:hidden;display:flex;flex-direction:column}body.detail-open .news-panel{transform:translateX(0)}
+.news-head{padding:26px 28px 18px;border-bottom:1px solid var(--panel-border);background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 85%,transparent),transparent)}.news-topline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:16px}.news-kicker{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}.close-news{appearance:none;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);width:38px;height:38px;border-radius:12px;cursor:pointer;font-size:20px;line-height:1}
+.country-row{display:flex;align-items:center;gap:13px}.flag-chip{width:54px;height:36px;border-radius:8px;overflow:hidden;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.10);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}.flag-chip img{width:100%;height:100%;object-fit:contain;background:rgba(255,255,255,.035)}.country-title{margin:0;color:#fff;font-size:clamp(26px,3vw,44px);letter-spacing:-.045em;line-height:1}.country-sub{margin-top:8px;color:var(--muted);font-size:12px}.threat-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}.summary-card{padding:12px 13px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}.summary-card span{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}.summary-card strong{font-size:18px;color:#fff}.summary-card strong.severity{font-size:13px;letter-spacing:.08em}
+.proximity{padding:14px 28px 7px}.proximity-title{display:flex;justify-content:space-between;align-items:center;color:#fff;font-size:11px;font-weight:650;margin-bottom:8px}.proximity-title small{font-weight:400;color:var(--muted)}.proximity-bar{display:flex;height:5px;overflow:hidden;border-radius:999px;background:rgba(255,255,255,.04)}.proximity-bar span:nth-child(1){width:33%;background:color-mix(in srgb,var(--accent) 70%,transparent)}.proximity-bar span:nth-child(2){width:34%;background:color-mix(in srgb,var(--accent) 30%,transparent)}.proximity-bar span:nth-child(3){width:33%;background:color-mix(in srgb,var(--accent) 9%,transparent)}.proximity-labels{display:flex;justify-content:space-between;margin-top:5px;color:var(--muted);font-size:8px}
+.news-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 28px 9px}.news-toolbar h3{margin:0;color:#fff;font-size:13px;letter-spacing:.05em;text-transform:uppercase}.news-source{font-size:9px;color:var(--muted);padding:6px 8px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel)}.news-list{padding:0 20px 28px 28px;overflow:auto;flex:1}.news-loading,.news-empty{padding:18px;border:1px dashed var(--panel-border);border-radius:14px;color:var(--muted);font-size:11px;line-height:1.6}.feed-item{position:relative;display:grid;grid-template-columns:18px 1fr;gap:10px;text-decoration:none;color:inherit;padding:13px 0;border-bottom:1px solid color-mix(in srgb,var(--panel-border) 70%,transparent)}.feed-rail{position:relative}.feed-dot{position:absolute;top:4px;left:5px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 10px color-mix(in srgb,var(--accent) 65%,transparent)}.feed-line{position:absolute;left:8px;top:17px;bottom:-14px;width:1px;background:linear-gradient(var(--panel-border),transparent)}.feed-item:last-child .feed-line{display:none}.feed-head{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.feed-title{font-size:13px;line-height:1.38;color:#f4fbff;font-weight:650;transition:.18s}.feed-item:hover .feed-title{color:var(--accent)}.feed-arrow{color:var(--accent);font-size:14px}.feed-meta{display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;color:var(--muted);font-size:9px}.feed-domain{color:var(--accent2)}.feed-snippet{margin-top:7px;color:#91a7b5;font-size:10px;line-height:1.45}.fallback-links{display:grid;gap:7px;margin-top:11px}.fallback-links a{color:var(--accent);text-decoration:none;padding:8px 9px;border:1px solid var(--panel-border);border-radius:9px;background:rgba(255,255,255,.025)}
+.loading{position:absolute;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(2,5,13,.34);backdrop-filter:blur(2px);transition:opacity .35s}.loading.hidden{opacity:0}.loader{padding:14px 18px;border-radius:14px;border:1px solid var(--panel-border);background:var(--panel);color:var(--accent);font-size:11px;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.version-tag{position:absolute;right:28px;top:52px;z-index:8;color:var(--muted);font-size:9px;letter-spacing:.13em;text-transform:uppercase;pointer-events:none}
+@media(max-width:900px){body.detail-open #globeStage{width:100%;height:45%}.news-panel{width:100%;height:55%;top:45%;border-left:0;border-top:1px solid var(--panel-border);transform:translateY(102%)}body.detail-open .news-panel{transform:translateY(0)}body.detail-open .controls{display:none}.hud{left:14px;top:13px}.status,.version-tag{display:none}.controls{left:14px;top:62px;right:14px;max-width:none}.mode-badge{display:none}.legend{right:14px;bottom:14px}.news-head{padding:17px 18px 13px}.proximity{padding:12px 18px 5px}.news-toolbar{padding:11px 18px 8px}.news-list{padding:0 15px 22px 18px}}
+@media(max-width:620px){.theme-seg{display:none}.filter-panel{left:0;right:auto;width:min(360px,calc(100vw - 28px));grid-template-columns:1fr}.select-wrap{width:100%}.select-wrap select{min-width:0;width:100%}.threat-summary{grid-template-columns:repeat(3,1fr)}.summary-card{padding:8px}.summary-card strong{font-size:13px}.country-label{font-size:7px}}
+</style>
+</head>
+<body data-theme="default">
+<div id="app">
+  <div id="globeStage">
+    <div class="vignette"></div><div class="grain"></div>
+    <div class="hud"><strong>Global Cyber Activity</strong>severity-colored threat visualization</div>
+    <div class="status"><i></i>local geographic borders</div>
+    <div class="version-tag">version12-gpt</div>
+    <div class="controls">
+      <div class="segmented"><button class="btn active" id="btnCountries">Countries</button><button class="btn" id="btnContinents">Continents</button></div>
+      <div class="segmented theme-seg"><span class="theme-label">Theme</span><button class="btn theme-btn active" data-theme="default">Default</button><button class="btn theme-btn" data-theme="alert">Alert</button><button class="btn theme-btn" data-theme="violet">Violet</button></div>
+      <div class="filter-shell" id="filterShell">
+        <button class="btn filter-trigger" id="filterToggle" type="button">Filters <span class="filter-badge" id="filterBadge">0</span><span class="chev">⌄</span></button>
+        <div class="filter-panel" id="filterPanel">
+          <div class="filter-panel-head"><span>Globe filters</span><span>click outside to close</span></div>
+          <div class="select-wrap"><label>Continent</label><select id="continentFilter"><option value="all">All continents</option></select></div>
+          <div class="select-wrap country"><label>Country</label><select id="countryFilter"><option value="all">All countries</option></select></div>
+          <div class="select-wrap"><label>Signals</label><select id="signalLimit"><option value="20">20 signals</option><option value="32" selected>32 signals</option><option value="48">48 signals</option><option value="70">70 signals</option></select></div>
+          <label class="toggle-row" for="countryNamesToggle">
+            <span class="toggle-copy"><strong>Country names</strong><small>World = all names · continent filter = only that continent</small></span>
+            <input id="countryNamesToggle" type="checkbox" />
+            <span class="switch"></span>
+          </label>
+          <label class="toggle-row" for="autoRotateToggle">
+            <span class="toggle-copy"><strong>Auto rotation</strong><small>On by default · pauses while a country or continent feed is open</small></span>
+            <input id="autoRotateToggle" type="checkbox" checked />
+            <span class="switch"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+    <div class="labels" id="labels"></div>
+    <div class="mode-badge" id="modeBadge">Mode: <b>Countries</b> · <b>32</b> signals</div>
+    <div class="legend"><div class="legend-title">Attack severity</div><div class="legend-row"><span class="legend-dot" style="color:#4fe3ff;background:#4fe3ff"></span>Low</div><div class="legend-row"><span class="legend-dot" style="color:#ffd166;background:#ffd166"></span>Medium</div><div class="legend-row"><span class="legend-dot" style="color:#ff8b3d;background:#ff8b3d"></span>High</div><div class="legend-row"><span class="legend-dot" style="color:#ff334e;background:#ff334e"></span>Critical</div></div>
+    <div class="tooltip" id="tooltip"></div>
+  </div>
+
+  <aside class="news-panel" id="newsPanel" aria-hidden="true">
+    <div class="news-head">
+      <div class="news-topline"><div class="news-kicker" id="newsKicker">Country threat drill-down</div><button class="close-news" id="closeNews" aria-label="Close">×</button></div>
+      <div class="country-row"><div class="flag-chip" id="flagChip">🌐</div><div><h2 class="country-title" id="countryTitle">Country</h2><div class="country-sub" id="countrySub">Selected cyber activity</div></div></div>
+      <div class="threat-summary"><div class="summary-card"><span>Activity</span><strong id="detailActivity">0/100</strong></div><div class="summary-card"><span>Severity</span><strong class="severity" id="detailSeverity">LOW</strong></div><div class="summary-card"><span>Visible signals</span><strong id="detailSignals">0</strong></div></div>
+    </div>
+    <div class="proximity"><div class="proximity-title"><span>Regional exposure</span><small>distance from selected country</small></div><div class="proximity-bar"><span></span><span></span><span></span></div><div class="proximity-labels"><span>near · 70%</span><span>mid · 30%</span><span>far · fades</span></div></div>
+    <div class="news-toolbar"><h3 id="feedTitle">Recent cyber news</h3><div class="news-source">GDELT · recent</div></div>
+    <div class="news-list" id="newsList"><div class="news-loading">Select a threat or country to load the news feed.</div></div>
+  </aside>
+
+  <div class="loading" id="loading"><div class="loader">Loading local GeoJSON…</div></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const GEOJSON_URL='./ne_110m_admin_0_countries.geojson';
+const FLAG_BASE='https://flagcdn.com/';
+const ISO2_OVERRIDES={
+  'United States of America':'us','United States':'us','Russia':'ru','Russian Federation':'ru','France':'fr','Norway':'no','Kosovo':'xk','South Korea':'kr','Korea, Republic of':'kr','North Korea':'kp','Taiwan':'tw','Palestine':'ps','Western Sahara':'eh','Somaliland':'so','Greenland':'gl','Democratic Republic of the Congo':'cd','Republic of the Congo':'cg','Czechia':'cz','Czech Republic':'cz','Tanzania':'tz','Vietnam':'vn','Laos':'la','Syria':'sy','Iran':'ir','Bolivia':'bo','Venezuela':'ve','United Arab Emirates':'ae'
+};
+const THEMES={
+  default:{fog:0x02050d,land:[.13,.80,.90],shell:0x0e6074,ring:0x25bfd6,border:0xffffff,glow:0x7cefff,star:0x3dc6dd,atmo1:0x0ac1d8,atmo2:0x1ddff1,neighbor:0x32c8df,risk:{low:0x4fe3ff,medium:0xffd166,high:0xff8b3d,critical:0xff334e}},
+  alert:{fog:0x080307,land:[.82,.18,.24],shell:0x5d1923,ring:0x9c2534,border:0xfff2f4,glow:0xff435f,star:0x8f2635,atmo1:0xff334e,atmo2:0xff6b4a,neighbor:0xff664f,risk:{low:0xf1f5f9,medium:0xffba08,high:0xff6b35,critical:0xff163d}},
+  violet:{fog:0x05030d,land:[.49,.35,.90],shell:0x281b5b,ring:0x6048a8,border:0xf7f1ff,glow:0xb189ff,star:0x6450a8,atmo1:0x7c4dff,atmo2:0x4fa9ff,neighbor:0x8f67e8,risk:{low:0x8bdcff,medium:0xc99cff,high:0xff6bd6,critical:0xff3459}}
+};
+const app=document.getElementById('app'),stage=document.getElementById('globeStage'),loading=document.getElementById('loading');
+const labelsEl=document.getElementById('labels'),tooltip=document.getElementById('tooltip'),newsPanel=document.getElementById('newsPanel'),newsList=document.getElementById('newsList');
+const countryTitle=document.getElementById('countryTitle'),countrySub=document.getElementById('countrySub'),detailActivity=document.getElementById('detailActivity'),detailSeverity=document.getElementById('detailSeverity'),detailSignals=document.getElementById('detailSignals'),flagChip=document.getElementById('flagChip'),feedTitle=document.getElementById('feedTitle'),newsKicker=document.getElementById('newsKicker');
+const continentFilter=document.getElementById('continentFilter'),countryFilter=document.getElementById('countryFilter'),signalLimit=document.getElementById('signalLimit'),countryNamesToggle=document.getElementById('countryNamesToggle'),autoRotateToggle=document.getElementById('autoRotateToggle'),filterToggle=document.getElementById('filterToggle'),filterPanel=document.getElementById('filterPanel'),filterShell=document.getElementById('filterShell'),filterBadge=document.getElementById('filterBadge');
+
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(THEMES.default.fog,.018);
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(.15,.12,7.15);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;stage.prepend(renderer.domElement);renderer.setSize(Math.max(1,stage.clientWidth||innerWidth),Math.max(1,stage.clientHeight||innerHeight),false);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.05;controls.enablePan=false;controls.minDistance=4.1;controls.maxDistance=10;controls.autoRotate=true;controls.autoRotateSpeed=.24;
+const group=new THREE.Group();group.rotation.x=-.06;group.rotation.y=-.38;group.position.set(0,0,0);scene.add(group);const R=2.45;
+let currentTheme='default',currentMode='countries',detailOpen=false,newsRequestId=0,selectedFeature=null;
+let selectedContinent='all',selectedCountry='all',maxSignals=32,showCountryNames=false,autoRotateEnabled=true,focusAnim=null;
+group.position.set(0,0,0);
+
+function ll(lat,lon,r=R){const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(theta),r*Math.cos(phi),r*Math.sin(phi)*Math.sin(theta))}
+function featureName(f){const p=f?.properties||{};return p.ADMIN||p.NAME_EN||p.NAME||p.SOVEREIGNT||p.BRK_NAME||'Unknown country'}
+function featureContinent(f){return f?.properties?.CONTINENT||'Other'}
+function featureISO2(f){const p=f?.properties||{},name=featureName(f);if(ISO2_OVERRIDES[name])return ISO2_OVERRIDES[name];for(const v of[p.ISO_A2_EH,p.ISO_A2,p.WB_A2,p.BRK_A2]){const code=String(v||'').trim().toLowerCase();if(code&&code!=='-99'&&/^[a-z]{2}$/.test(code))return code}return null}
+function polygonsFromGeometry(g){if(!g)return[];return g.type==='Polygon'?[g.coordinates]:g.type==='MultiPolygon'?g.coordinates:[]}
+function unwrapRing(ring){if(!ring?.length)return[];const out=[[ring[0][0],ring[0][1]]];let prev=ring[0][0];for(let i=1;i<ring.length;i++){let lon=ring[i][0];while(lon-prev>180)lon-=360;while(lon-prev<-180)lon+=360;out.push([lon,ring[i][1]]);prev=lon}return out}
+function pointInRing(lon,lat,ring){let inside=false;const rr=unwrapRing(ring);if(!rr.length)return false;let testLon=lon;const avg=rr.reduce((s,p)=>s+p[0],0)/rr.length;while(testLon-avg>180)testLon-=360;while(testLon-avg<-180)testLon+=360;for(let i=0,j=rr.length-1;i<rr.length;j=i++){const xi=rr[i][0],yi=rr[i][1],xj=rr[j][0],yj=rr[j][1];const hit=((yi>lat)!=(yj>lat))&&(testLon<(xj-xi)*(lat-yi)/(yj-yi+1e-12)+xi);if(hit)inside=!inside}return inside}
+function containsFeature(f,lon,lat){for(const poly of polygonsFromGeometry(f.geometry)){if(!pointInRing(lon,lat,poly[0]))continue;let hole=false;for(let h=1;h<poly.length;h++)if(pointInRing(lon,lat,poly[h])){hole=true;break}if(!hole)return true}return false}
+function sphericalCentroid(feature){let x=0,y=0,z=0,n=0;for(const poly of polygonsFromGeometry(feature.geometry)){const ring=poly[0]||[];for(let i=0;i<ring.length;i+=Math.max(1,Math.floor(ring.length/80))){const lon=ring[i][0]*Math.PI/180,lat=ring[i][1]*Math.PI/180,cl=Math.cos(lat);x+=cl*Math.cos(lon);y+=cl*Math.sin(lon);z+=Math.sin(lat);n++}}if(!n)return{lon:0,lat:0};return{lon:Math.atan2(y,x)*180/Math.PI,lat:Math.atan2(z,Math.sqrt(x*x+y*y))*180/Math.PI}}
+function haversine(a,b){const toR=Math.PI/180,dLat=(b.lat-a.lat)*toR,dLon=(b.lon-a.lon)*toR,la1=a.lat*toR,la2=b.lat*toR;const h=Math.sin(dLat/2)**2+Math.cos(la1)*Math.cos(la2)*Math.sin(dLon/2)**2;return 6371*2*Math.asin(Math.min(1,Math.sqrt(h)))}
+function neighborOpacity(km){if(km<=1200)return .70;if(km<=3500)return .70-(km-1200)/(3500-1200)*.40;if(km<=7000)return .30-(km-3500)/(7000-3500)*.22;return .02}
+function activityFromPower(p){return Math.max(1,Math.min(100,Math.round(p*70)))}
+function severityFromPower(p){const a=activityFromPower(p);return a>=82?'critical':a>=66?'high':a>=45?'medium':'low'}
+
+let geojson;try{const res=await fetch(GEOJSON_URL);if(!res.ok)throw new Error(`HTTP ${res.status}`);geojson=await res.json();if(geojson?.type!=='FeatureCollection')throw new Error('Invalid GeoJSON')}catch(err){loading.querySelector('.loader').innerHTML=`Could not load <b>${GEOJSON_URL}</b><br><span style="opacity:.7;text-transform:none">Put the GeoJSON file next to version12-gpt.html and run via localhost.</span>`;console.error(err);throw err}
+const features=geojson.features.filter(f=>f.geometry);const centroids=new Map(features.map(f=>[f,sphericalCentroid(f)]));
+function countryAt(lon,lat){for(const f of features)if(containsFeature(f,lon,lat))return f;return null}
+const countryByName=new Map(features.map(f=>[featureName(f),f]));
+
+const continents=[...new Set(features.map(featureContinent))].sort();for(const c of continents){const o=document.createElement('option');o.value=c;o.textContent=c;continentFilter.appendChild(o)}
+function populateCountries(){const keep=selectedContinent==='all'?features:features.filter(f=>featureContinent(f)===selectedContinent);countryFilter.innerHTML='<option value="all">All countries</option>';for(const f of [...keep].sort((a,b)=>featureName(a).localeCompare(featureName(b)))){const o=document.createElement('option');o.value=featureName(f);o.textContent=featureName(f);countryFilter.appendChild(o)}if([...countryFilter.options].some(o=>o.value===selectedCountry))countryFilter.value=selectedCountry;else{selectedCountry='all';countryFilter.value='all'}}
+populateCountries();
+
+const atmosphere=[];for(const [mul,key,opacity] of[[1.025,'atmo1',.018],[1.07,'atmo2',.012]]){const m=new THREE.Mesh(new THREE.SphereGeometry(R*mul,72,72),new THREE.MeshBasicMaterial({color:THEMES.default[key],transparent:true,opacity,side:THREE.BackSide,blending:THREE.AdditiveBlending}));group.add(m);atmosphere.push({m,key})}
+const ringMat=new THREE.LineBasicMaterial({color:THEMES.default.ring,transparent:true,opacity:.055});for(const lat of[-60,-30,0,30,60]){const pts=[];for(let lon=-180;lon<=180;lon+=3)pts.push(ll(lat,lon,R*1.004));group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),ringMat))}
+const starsPos=[];for(let i=0;i<650;i++){const d=8+Math.random()*18,t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1);starsPos.push(d*Math.sin(p)*Math.cos(t),d*Math.cos(p),d*Math.sin(p)*Math.sin(t))}const starsGeo=new THREE.BufferGeometry();starsGeo.setAttribute('position',new THREE.Float32BufferAttribute(starsPos,3));const starsMat=new THREE.PointsMaterial({color:THEMES.default.star,size:.012,transparent:true,opacity:.25});scene.add(new THREE.Points(starsGeo,starsMat));
+
+function geoSegments(){const all=[],edgeMap=new Map(),round=n=>Math.round(n*1e4)/1e4,key=(a,b)=>{const A=`${round(a[0])},${round(a[1])}`,B=`${round(b[0])},${round(b[1])}`;return A<B?`${A}|${B}`:`${B}|${A}`};for(const f of features){for(const poly of polygonsFromGeometry(f.geometry)){for(const ring0 of poly){const ring=unwrapRing(ring0);for(let i=1;i<ring.length;i++){const seg={a:ring[i-1],b:ring[i]};all.push(seg);const k=key(seg.a,seg.b),e=edgeMap.get(k);if(e)e.count++;else edgeMap.set(k,{count:1,seg})}}}}const coast=[];for(const e of edgeMap.values())if(e.count===1)coast.push(e.seg);return{all,coast}}
+const {all:allSegments,coast:coastSegments}=geoSegments();
+function makeSeg(segments,radius,color,opacity){const pos=[];for(const {a,b} of segments){const va=ll(a[1],a[0],radius),vb=ll(b[1],b[0],radius);pos.push(va.x,va.y,va.z,vb.x,vb.y,vb.z)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color,transparent:true,opacity,depthTest:true}))}
+const countryBorders=makeSeg(allSegments,R*1.007,THEMES.default.border,.76),countryGlow=makeSeg(allSegments,R*1.011,THEMES.default.glow,.16),coastBorders=makeSeg(coastSegments,R*1.009,THEMES.default.border,.96),coastGlow=makeSeg(coastSegments,R*1.014,THEMES.default.glow,.22);group.add(countryBorders,countryGlow,coastBorders,coastGlow);
+
+const dotPositions=[],dotColorAttr=[];for(let lat=-82;lat<=82;lat+=1.25){const lonStep=1.25/Math.max(.30,Math.cos(lat*Math.PI/180));for(let lon=-180;lon<=180;lon+=lonStep){if(!countryAt(lon,lat))continue;const v=ll(lat+(Math.random()-.5)*.12,lon+(Math.random()-.5)*.15,R);dotPositions.push(v.x,v.y,v.z);dotColorAttr.push(1,1,1)}}const landGeo=new THREE.BufferGeometry();landGeo.setAttribute('position',new THREE.Float32BufferAttribute(dotPositions,3));landGeo.setAttribute('color',new THREE.Float32BufferAttribute(dotColorAttr,3));const landMat=new THREE.PointsMaterial({size:.017,vertexColors:true,transparent:true,opacity:.93,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});const landPoints=new THREE.Points(landGeo,landMat);group.add(landPoints);
+const shellPos=[];for(let lat=-80;lat<=80;lat+=4.5){for(let lon=-180;lon<180;lon+=4.5/Math.max(.35,Math.cos(lat*Math.PI/180))){if(Math.random()>.80){const v=ll(lat,lon,R*1.002);shellPos.push(v.x,v.y,v.z)}}}const shellGeo=new THREE.BufferGeometry();shellGeo.setAttribute('position',new THREE.Float32BufferAttribute(shellPos,3));const shellMat=new THREE.PointsMaterial({color:THEMES.default.shell,size:.008,transparent:true,opacity:.18,depthWrite:false});group.add(new THREE.Points(shellGeo,shellMat));
+
+// 4K selection overlay: selected country flag + distance-based neighboring exposure.
+const overlayCanvas=document.createElement('canvas');overlayCanvas.width=4096;overlayCanvas.height=2048;const overlayCtx=overlayCanvas.getContext('2d');const overlayTex=new THREE.CanvasTexture(overlayCanvas);overlayTex.colorSpace=THREE.SRGBColorSpace;overlayTex.minFilter=THREE.LinearMipmapLinearFilter;overlayTex.magFilter=THREE.LinearFilter;overlayTex.generateMipmaps=true;const overlaySphere=new THREE.Mesh(new THREE.SphereGeometry(R*1.0018,160,160),new THREE.MeshBasicMaterial({map:overlayTex,transparent:true,opacity:1,depthWrite:false}));group.add(overlaySphere);
+function canvasPoint(lon,lat){return[(lon+180)/360*overlayCanvas.width,(90-lat)/180*overlayCanvas.height]}
+function normalizeLonAround(lon,ref){while(lon-ref>180)lon-=360;while(lon-ref<-180)lon+=360;return lon}
+function unwrapRingAround(ring,refLon){if(!ring?.length)return[];const out=[];let prev=normalizeLonAround(ring[0][0],refLon);out.push([prev,ring[0][1]]);for(let i=1;i<ring.length;i++){let lon=normalizeLonAround(ring[i][0],refLon);while(lon-prev>180)lon-=360;while(lon-prev<-180)lon+=360;out.push([lon,ring[i][1]]);prev=lon}return out}
+function pathPolygon(ctx,poly,xShift=0,refLon=0){const ring=unwrapRingAround(poly[0],refLon);if(!ring.length)return;const p0=canvasPoint(ring[0][0],ring[0][1]);ctx.beginPath();ctx.moveTo(p0[0]+xShift,p0[1]);for(let i=1;i<ring.length;i++){const p=canvasPoint(ring[i][0],ring[i][1]);ctx.lineTo(p[0]+xShift,p[1])}ctx.closePath();for(let h=1;h<poly.length;h++){const hr=unwrapRingAround(poly[h],refLon);if(!hr.length)continue;const q0=canvasPoint(hr[0][0],hr[0][1]);ctx.moveTo(q0[0]+xShift,q0[1]);for(let i=1;i<hr.length;i++){const q=canvasPoint(hr[i][0],hr[i][1]);ctx.lineTo(q[0]+xShift,q[1])}ctx.closePath()}}
+function drawFeatureFill(ctx,feature,fill){const ref=(centroids.get(feature)||{lon:0}).lon;ctx.save();ctx.fillStyle=fill;for(const poly of polygonsFromGeometry(feature.geometry)){for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){pathPolygon(ctx,poly,shift,ref);ctx.fill('evenodd')}}ctx.restore()}
+function featureCanvasBounds(feature){const ref=(centroids.get(feature)||{lon:0}).lon;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const poly of polygonsFromGeometry(feature.geometry)){const ring=unwrapRingAround(poly[0],ref);for(const [lon,lat] of ring){const [x,y]=canvasPoint(lon,lat);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}}return{minX,maxX,minY,maxY,ref}}
+function drawImageContain(ctx,img,x,y,w,h){const iw=img.naturalWidth||img.width||3,ih=img.naturalHeight||img.height||2,scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+const flagCache=new Map();function loadFlagImage(iso){if(flagCache.has(iso))return flagCache.get(iso);const p=new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>resolve(im);im.onerror=reject;im.src=`${FLAG_BASE}${iso}.svg`});flagCache.set(iso,p);return p}
+async function renderSelection(feature){selectedFeature=feature;overlayCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);if(!feature){overlayTex.needsUpdate=true;return}const center=centroids.get(feature),theme=THEMES[currentTheme];for(const f of features){if(f===feature)continue;const km=haversine(center,centroids.get(f));const op=neighborOpacity(km);if(op<.03)continue;const col=new THREE.Color(theme.neighbor);drawFeatureFill(overlayCtx,f,`rgba(${Math.round(col.r*255)},${Math.round(col.g*255)},${Math.round(col.b*255)},${op})`)}const iso=featureISO2(feature);if(iso){try{const img=await loadFlagImage(iso),b=featureCanvasBounds(feature),w=Math.max(100,b.maxX-b.minX),h=Math.max(60,b.maxY-b.minY);for(const poly of polygonsFromGeometry(feature.geometry)){for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){overlayCtx.save();pathPolygon(overlayCtx,poly,shift,b.ref);overlayCtx.clip('evenodd');overlayCtx.globalAlpha=.98;drawImageContain(overlayCtx,img,b.minX+shift,b.minY,w,h);overlayCtx.restore()}}}catch(err){console.warn('Flag overlay failed',featureName(feature),err);drawFeatureFill(overlayCtx,feature,'rgba(255,255,255,.25)')}}else drawFeatureFill(overlayCtx,feature,'rgba(255,255,255,.25)');const ref=(centroids.get(feature)||{lon:0}).lon;overlayCtx.save();overlayCtx.strokeStyle='rgba(255,255,255,.98)';overlayCtx.lineWidth=3;overlayCtx.lineJoin='round';for(const poly of polygonsFromGeometry(feature.geometry))for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){pathPolygon(overlayCtx,poly,shift,ref);overlayCtx.stroke()}overlayCtx.restore();overlayTex.needsUpdate=true}
+function drawFeatureOutline(ctx,feature,stroke='rgba(255,255,255,.98)',lineWidth=3,glow='#7cefff',blur=12){const ref=(centroids.get(feature)||{lon:0}).lon;ctx.save();ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.lineJoin='round';ctx.lineCap='round';if(glow){ctx.shadowColor=glow;ctx.shadowBlur=blur}for(const poly of polygonsFromGeometry(feature.geometry))for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){pathPolygon(ctx,poly,shift,ref);ctx.stroke()}ctx.restore()}
+function distanceToRegion(feature,regionFeatures){const c=centroids.get(feature);let best=Infinity;for(const rf of regionFeatures){const d=haversine(c,centroids.get(rf));if(d<best)best=d;if(best<=350)break}return best}
+function renderContinentSelection(continent){selectedFeature=null;overlayCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);if(!continent||continent==='all'){overlayTex.needsUpdate=true;return}const regionFeatures=features.filter(f=>featureContinent(f)===continent),regionSet=new Set(regionFeatures),theme=THEMES[currentTheme],col=new THREE.Color(theme.neighbor),glow=`#${theme.glow.toString(16).padStart(6,'0')}`;for(const f of features){if(regionSet.has(f))continue;const km=distanceToRegion(f,regionFeatures),op=neighborOpacity(km);if(op<.03)continue;drawFeatureFill(overlayCtx,f,`rgba(${Math.round(col.r*255)},${Math.round(col.g*255)},${Math.round(col.b*255)},${op})`)}const core=new THREE.Color(theme.glow);for(const f of regionFeatures){drawFeatureFill(overlayCtx,f,`rgba(${Math.round(core.r*255)},${Math.round(core.g*255)},${Math.round(core.b*255)},.11)`);drawFeatureOutline(overlayCtx,f,'rgba(255,255,255,.98)',3,glow,14)}overlayTex.needsUpdate=true}
+
+
+const labeledCities=[
+{name:'New York',country:'United States of America',lat:40.71,lon:-74,power:1.20},{name:'San Francisco',country:'United States of America',lat:37.77,lon:-122.42,power:1.05},{name:'São Paulo',country:'Brazil',lat:-23.55,lon:-46.63,power:.82},{name:'London',country:'United Kingdom',lat:51.5,lon:-.12,power:.82},{name:'Frankfurt',country:'Germany',lat:50.11,lon:8.68,power:.74},{name:'Moscow',country:'Russia',lat:55.75,lon:37.62,power:1.15},{name:'Dubai',country:'United Arab Emirates',lat:25.2,lon:55.27,power:.70},{name:'Mumbai',country:'India',lat:19.07,lon:72.87,power:.90},{name:'Singapore',country:'Singapore',lat:1.35,lon:103.82,power:1.12},{name:'Tokyo',country:'Japan',lat:35.68,lon:139.69,power:1.05},{name:'Seoul',country:'South Korea',lat:37.56,lon:126.97,power:1.18},{name:'Beijing',country:'China',lat:39.90,lon:116.40,power:1.08},{name:'Sydney',country:'Australia',lat:-33.86,lon:151.20,power:.72},{name:'Johannesburg',country:'South Africa',lat:-26.20,lon:28.04,power:.55},{name:'Shanghai',country:'China',lat:31.23,lon:121.47,power:.97},{name:'Toronto',country:'Canada',lat:43.65,lon:-79.38,power:.70},{name:'Mexico City',country:'Mexico',lat:19.43,lon:-99.13,power:.69}];
+function mulberry32(a){return function(){let t=a+=0x6D2B79F5;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296}}
+const rnd=mulberry32(94127),threatData=[];for(const city of labeledCities){const f=countryAt(city.lon,city.lat);threatData.push({...city,feature:f,country:f?featureName(f):city.country,continent:f?featureContinent(f):'Other'})}for(let i=0;i<85;i++){let lat,lon,f,guard=0;do{lat=-58+rnd()*130;lon=-178+rnd()*356;f=countryAt(lon,lat);guard++}while(!f&&guard<120);if(f)threatData.push({lat,lon,power:.35+rnd()*1.28,city:null,country:featureName(f),continent:featureContinent(f),feature:f})}
+const lineGroup=new THREE.Group();group.add(lineGroup);const threatVisuals=[],hitTargets=[];
+function createThreatVisual(d){const start=ll(d.lat,d.lon,R*1.014),normal=start.clone().normalize(),end=start.clone().add(normal.multiplyScalar(.28+d.power*1.38)),sev=severityFromPower(d.power),col=THEMES[currentTheme].risk[sev];const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([start,end]),new THREE.LineBasicMaterial({color:col,transparent:true,opacity:sev==='critical'?.95:sev==='high'?.78:.56,blending:THREE.AdditiveBlending,depthWrite:false}));const beamVec=end.clone().sub(start),beamLen=beamVec.length(),beamMid=start.clone().add(end).multiplyScalar(.5);const beamGlow=new THREE.Mesh(new THREE.CylinderGeometry(sev==='critical'?.010:.006,sev==='critical'?.010:.006,beamLen,6,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:sev==='critical'?.16:.09,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));beamGlow.position.copy(beamMid);beamGlow.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),beamVec.clone().normalize());const endDot=new THREE.Mesh(new THREE.SphereGeometry(.013+d.power*.009,10,10),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.98,blending:THREE.AdditiveBlending,depthWrite:false}));endDot.position.copy(end);endDot.userData=d;const baseDot=new THREE.Mesh(new THREE.SphereGeometry(.011,8,8),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:.92,blending:THREE.AdditiveBlending}));baseDot.position.copy(start);lineGroup.add(beamGlow,line,endDot,baseDot);const v={d,line,beamGlow,endDot,baseDot,severity:sev,phase:rnd()*Math.PI*2};threatVisuals.push(v);hitTargets.push(endDot)}
+threatData.forEach(createThreatVisual);
+function matchesFilters(d){if(selectedContinent!=='all'&&d.continent!==selectedContinent)return false;if(selectedCountry!=='all'&&d.country!==selectedCountry)return false;return true}
+function applyThreatFilters(){const candidates=threatVisuals.filter(v=>matchesFilters(v.d)).sort((a,b)=>activityFromPower(b.d.power)-activityFromPower(a.d.power));const show=new Set(candidates.slice(0,maxSignals));for(const v of threatVisuals){const vis=show.has(v);v.line.visible=vis;v.beamGlow.visible=vis;v.endDot.visible=vis;v.baseDot.visible=vis}detailSignals.textContent=detailOpen?String(candidates.slice(0,maxSignals).length):'0';refreshBadge();updateFilterUI()}
+
+const cityLabels=threatVisuals.filter(v=>v.d.city).map(v=>{const el=document.createElement('div');el.className='city-label';el.textContent=v.d.city;labelsEl.appendChild(el);return{v,el,baseVec:ll(v.d.lat,v.d.lon,R*1.02)}});
+function countryLabelPoint(f){const p=f?.properties||{},x=Number(p.LABEL_X),y=Number(p.LABEL_Y);if(Number.isFinite(x)&&Number.isFinite(y))return{lon:x,lat:y};return centroids.get(f)||{lon:0,lat:0}}
+function countryLabelName(f){const p=f?.properties||{};return p.NAME_EN||p.NAME||featureName(f)}
+const countryLabels=features.map(feature=>{const p=countryLabelPoint(feature),el=document.createElement('div');el.className='country-label';el.textContent=countryLabelName(feature);labelsEl.appendChild(el);return{feature,el,baseVec:ll(p.lat,p.lon,R*1.025)}});
+function labelFeatureAllowed(feature){if(!showCountryNames)return false;if(selectedCountry!=='all')return featureName(feature)===selectedCountry;if(selectedContinent!=='all')return featureContinent(feature)===selectedContinent;return true}
+function placeLabel(item,rect,yOffset=0){const world=item.baseVec.clone().applyMatrix4(group.matrixWorld),scr=world.clone().project(camera),normal=world.clone().normalize(),camDir=camera.position.clone().sub(world).normalize(),visible=normal.dot(camDir)>.20&&scr.z<1&&scr.x>-1.08&&scr.x<1.08&&scr.y>-1.08&&scr.y<1.08;if(!visible){item.el.style.display='none';return}item.el.style.display='block';item.el.style.left=((scr.x*.5+.5)*rect.width)+'px';item.el.style.top=((-scr.y*.5+.5)*rect.height+yOffset)+'px'}
+function updateLabels(){const rect=renderer.domElement.getBoundingClientRect();for(const item of cityLabels){if(!item.v.endDot.visible){item.el.style.display='none';continue}placeLabel(item,rect,-9)}for(const item of countryLabels){if(!labelFeatureAllowed(item.feature)){item.el.style.display='none';continue}item.el.classList.toggle('selected-label',selectedFeature===item.feature||selectedCountry===featureName(item.feature));placeLabel(item,rect,0)}}
+
+// v12 navigation: selecting a country/continent always brings that region to the visible center.
+// We rotate the globe by the shortest arc instead of sending the camera around the sphere.
+const CONTINENT_FOCUS={
+  'Europe':{lat:51,lon:15,distance:5.35},
+  'Asia':{lat:35,lon:88,distance:5.95},
+  'Africa':{lat:3,lon:20,distance:5.55},
+  'North America':{lat:43,lon:-101,distance:5.75},
+  'South America':{lat:-16,lon:-61,distance:5.55},
+  'Oceania':{lat:-24,lon:136,distance:5.55},
+  'Antarctica':{lat:-79,lon:20,distance:5.95}
+};
+function easeFocus(t){return 1-Math.pow(1-t,3)}
+function sampledFeatureRadiusDeg(feature,center){
+  let maxKm=0;
+  for(const poly of polygonsFromGeometry(feature.geometry)){
+    const ring=poly[0]||[];
+    const step=Math.max(1,Math.floor(ring.length/70));
+    for(let i=0;i<ring.length;i+=step){
+      const p={lon:ring[i][0],lat:ring[i][1]};
+      maxKm=Math.max(maxKm,haversine(center,p));
+    }
+  }
+  return maxKm/111.2;
+}
+function countryFocusPoint(feature){
+  const p=countryLabelPoint(feature);
+  const radius=sampledFeatureRadiusDeg(feature,p);
+  let distance=4.35;
+  if(radius>3)distance=4.55;
+  if(radius>7)distance=4.85;
+  if(radius>13)distance=5.18;
+  if(radius>22)distance=5.55;
+  if(radius>34)distance=5.95;
+  return{lat:p.lat,lon:p.lon,distance};
+}
+function fallbackContinentFocus(continent){
+  const fs=features.filter(f=>featureContinent(f)===continent);
+  let x=0,y=0,z=0,n=0;
+  for(const f of fs){const c=centroids.get(f);if(!c)continue;const lon=c.lon*Math.PI/180,lat=c.lat*Math.PI/180,cl=Math.cos(lat);x+=cl*Math.cos(lon);y+=cl*Math.sin(lon);z+=Math.sin(lat);n++}
+  if(!n)return{lat:0,lon:0,distance:6};
+  return{lon:Math.atan2(y,x)*180/Math.PI,lat:Math.atan2(z,Math.sqrt(x*x+y*y))*180/Math.PI,distance:5.7};
+}
+function focusGlobe(lat,lon,distance=5.2){
+  // Keep the camera on its current side and move the requested region to it.
+  // This avoids the previous "opposite side" camera jumps.
+  const localNormal=ll(lat,lon,1).normalize();
+  const worldNormal=localNormal.clone().applyQuaternion(group.quaternion).normalize();
+  const camDir=camera.position.clone().sub(controls.target).normalize();
+  const delta=new THREE.Quaternion().setFromUnitVectors(worldNormal,camDir);
+  const targetQ=delta.multiply(group.quaternion.clone()).normalize();
+  const toCam=controls.target.clone().add(camDir.clone().multiplyScalar(distance));
+  focusAnim={
+    start:performance.now(),duration:620,
+    fromQ:group.quaternion.clone(),toQ:targetQ,
+    fromCam:camera.position.clone(),toCam
+  };
+  controls.enabled=false;
+  controls.autoRotate=false;
+}
+function focusCountryFeature(feature){if(!feature)return;const p=countryFocusPoint(feature);focusGlobe(p.lat,p.lon,p.distance)}
+function focusContinent(continent){if(!continent||continent==='all')return;const p=CONTINENT_FOCUS[continent]||fallbackContinentFocus(continent);focusGlobe(p.lat,p.lon,p.distance)}
+
+const btnCountries=document.getElementById('btnCountries'),btnContinents=document.getElementById('btnContinents'),modeBadge=document.getElementById('modeBadge');
+function refreshBadge(){const region=selectedCountry!=='all'?selectedCountry:selectedContinent!=='all'?selectedContinent:'World';modeBadge.innerHTML=`Mode: <b>${currentMode==='countries'?'Countries':'Continents'}</b> · <b>${maxSignals}</b> signals · <b>${region}</b>`}
+function updateFilterUI(){const n=(selectedContinent!=='all'?1:0)+(selectedCountry!=='all'?1:0)+(maxSignals!==32?1:0)+(showCountryNames?1:0)+(!autoRotateEnabled?1:0);filterBadge.textContent=String(n);filterBadge.classList.toggle('visible',n>0);filterToggle.classList.toggle('active',n>0)}
+function setFilterOpen(open){filterPanel.classList.toggle('open',open);filterToggle.classList.toggle('open',open);filterToggle.setAttribute('aria-expanded',String(open))}
+filterToggle.setAttribute('aria-expanded','false');filterToggle.onclick=e=>{e.stopPropagation();setFilterOpen(!filterPanel.classList.contains('open'))};filterPanel.onclick=e=>e.stopPropagation();addEventListener('pointerdown',e=>{if(!filterShell.contains(e.target))setFilterOpen(false)});
+function setMode(mode){currentMode=mode;const c=mode==='countries';countryBorders.visible=c;countryGlow.visible=c;coastBorders.visible=true;coastGlow.visible=true;btnCountries.classList.toggle('active',c);btnContinents.classList.toggle('active',!c);refreshBadge()}
+btnCountries.onclick=()=>setMode('countries');btnContinents.onclick=()=>setMode('continents');
+function recolorLand(theme){const arr=landGeo.attributes.color.array;for(let i=0;i<arr.length;i+=3){const lum=.70+Math.random()*.30;arr[i]=theme.land[0]*lum;arr[i+1]=theme.land[1]*lum;arr[i+2]=theme.land[2]*lum}landGeo.attributes.color.needsUpdate=true}
+function setTheme(name){currentTheme=name;document.body.dataset.theme=name;const t=THEMES[name];scene.fog.color.setHex(t.fog);ringMat.color.setHex(t.ring);starsMat.color.setHex(t.star);shellMat.color.setHex(t.shell);atmosphere.forEach(x=>x.m.material.color.setHex(t[x.key]));countryBorders.material.color.setHex(t.border);countryGlow.material.color.setHex(t.glow);coastBorders.material.color.setHex(t.border);coastGlow.material.color.setHex(t.glow);recolorLand(t);for(const v of threatVisuals){const c=t.risk[v.severity];v.line.material.color.setHex(c);v.beamGlow.material.color.setHex(c);v.endDot.material.color.setHex(c);v.baseDot.material.color.setHex(c)}document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('active',b.dataset.theme===name));if(selectedFeature)renderSelection(selectedFeature);else if(selectedContinent!=='all')renderContinentSelection(selectedContinent)}
+document.querySelectorAll('.theme-btn').forEach(b=>b.onclick=()=>setTheme(b.dataset.theme));
+
+
+continentFilter.onchange=()=>{selectedContinent=continentFilter.value;selectedCountry='all';populateCountries();applyThreatFilters();if(selectedContinent!=='all'){openRegionFeed(selectedContinent);setFilterOpen(false)}else{renderContinentSelection('all');if(detailOpen)closeDetail()}};
+countryFilter.onchange=()=>{selectedCountry=countryFilter.value;applyThreatFilters();if(selectedCountry!=='all'){const f=countryByName.get(selectedCountry);if(f){openCountryFeature(f);setFilterOpen(false)}}else if(selectedContinent!=='all'){openRegionFeed(selectedContinent);setFilterOpen(false)}else if(detailOpen)closeDetail()};
+signalLimit.onchange=()=>{maxSignals=Number(signalLimit.value);applyThreatFilters()};
+countryNamesToggle.onchange=()=>{showCountryNames=countryNamesToggle.checked;updateFilterUI();refreshBadge()};
+autoRotateToggle.onchange=()=>{autoRotateEnabled=autoRotateToggle.checked;controls.autoRotate=autoRotateEnabled&&!detailOpen;updateFilterUI();refreshBadge()};
+
+function resizeRenderer(){const rect=stage.getBoundingClientRect();const w=Math.max(1,Math.round(rect.width));const h=Math.max(1,Math.round(rect.height));renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
+function ensureDetail(){if(!detailOpen){detailOpen=true;document.body.classList.add('detail-open');newsPanel.setAttribute('aria-hidden','false');group.position.set(0,0,0);resizeRenderer()}controls.autoRotate=false}
+function aggregateForFeature(feature){const items=threatData.filter(d=>d.feature===feature);if(!items.length)return{activity:0,severity:'low',count:0};const avg=items.reduce((s,d)=>s+activityFromPower(d.power),0)/items.length,max=Math.max(...items.map(d=>activityFromPower(d.power))),activity=Math.round(avg*.45+max*.55);return{activity,severity:activity>=82?'critical':activity>=66?'high':activity>=45?'medium':'low',count:items.length}}
+function setFlagChip(feature){const iso=featureISO2(feature);flagChip.innerHTML='';if(!iso){flagChip.textContent='🌐';return}const img=document.createElement('img');img.src=`${FLAG_BASE}${iso}.svg`;img.alt=`${featureName(feature)} flag`;img.referrerPolicy='no-referrer';img.onerror=()=>{flagChip.textContent='🌐'};flagChip.appendChild(img)}
+async function openCountryFeature(feature,sourceData=null){ensureDetail();focusCountryFeature(feature);await renderSelection(feature);const agg=aggregateForFeature(feature),country=featureName(feature);countryTitle.textContent=country;countrySub.textContent=sourceData?.city?`${sourceData.city} · selected threat signal`:`${featureContinent(feature)} · country overview`;newsKicker.textContent='Country threat drill-down';feedTitle.textContent=`${country} cyber news`;detailActivity.textContent=`${agg.activity}/100`;detailSeverity.textContent=agg.severity.toUpperCase();detailSeverity.style.color=`#${THEMES[currentTheme].risk[agg.severity].toString(16).padStart(6,'0')}`;detailSignals.textContent=String(threatVisuals.filter(v=>v.d.feature===feature&&v.endDot.visible).length);setFlagChip(feature);loadNews(country)}
+function openRegionFeed(continent){ensureDetail();focusContinent(continent);selectedFeature=null;renderContinentSelection(continent);countryTitle.textContent=continent;countrySub.textContent='Filtered regional cyber activity · regional exposure enabled';flagChip.textContent='🌍';newsKicker.textContent='Continent filter';feedTitle.textContent=`${continent} cyber news`;const vals=threatData.filter(d=>d.continent===continent),activity=vals.length?Math.round(vals.reduce((s,d)=>s+activityFromPower(d.power),0)/vals.length):0,severity=activity>=82?'critical':activity>=66?'high':activity>=45?'medium':'low';detailActivity.textContent=`${activity}/100`;detailSeverity.textContent=severity.toUpperCase();detailSeverity.style.color=`#${THEMES[currentTheme].risk[severity].toString(16).padStart(6,'0')}`;detailSignals.textContent=String(threatVisuals.filter(v=>v.d.continent===continent&&v.endDot.visible).length);loadNews(continent)}
+function closeDetail(){if(!detailOpen)return;detailOpen=false;document.body.classList.remove('detail-open');newsPanel.setAttribute('aria-hidden','true');newsRequestId++;selectedFeature=null;if(selectedContinent!=='all'&&selectedCountry==='all')renderContinentSelection(selectedContinent);else renderSelection(null);group.position.set(0,0,0);resizeRenderer();controls.autoRotate=autoRotateEnabled}
+document.getElementById('closeNews').onclick=closeDetail;addEventListener('keydown',e=>{if(e.key==='Escape'){if(filterPanel.classList.contains('open'))setFilterOpen(false);else closeDetail()}});
+
+const NEWS_ALIASES={'United States of America':'United States','Russian Federation':'Russia','Republic of Korea':'South Korea'};
+function safeDate(v){if(!v)return'';const s=String(v);if(/^\d{14}$/.test(s)){const d=new Date(`${s.slice(0,4)}-${s.slice(4,6)}-${s.slice(6,8)}T${s.slice(8,10)}:${s.slice(10,12)}:${s.slice(12,14)}Z`);return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}const d=new Date(v);return isNaN(d)?'':d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function renderNewsArticles(articles,name){newsList.innerHTML='';if(!articles?.length){showNewsFallback(name);return}for(const a of articles.slice(0,10)){const card=document.createElement('a');card.className='feed-item';card.href=a.url||'#';card.target='_blank';card.rel='noopener noreferrer';const rail=document.createElement('div');rail.className='feed-rail';rail.innerHTML='<span class="feed-dot"></span><span class="feed-line"></span>';const body=document.createElement('div'),head=document.createElement('div');head.className='feed-head';const title=document.createElement('div');title.className='feed-title';title.textContent=a.title||'Cybersecurity update';const arrow=document.createElement('div');arrow.className='feed-arrow';arrow.textContent='↗';head.append(title,arrow);let domain=a.domain||'';if(!domain&&a.url)try{domain=new URL(a.url).hostname.replace(/^www\./,'')}catch{}const meta=document.createElement('div');meta.className='feed-meta';meta.innerHTML=`<span class="feed-domain">${domain||'News source'}</span><span>${safeDate(a.seendate)||'recent'}</span>${a.sourcecountry?`<span>${a.sourcecountry}</span>`:''}`;const snippet=document.createElement('div');snippet.className='feed-snippet';snippet.textContent=`Cyber-security coverage related to ${name}. Open the source to read the full report.`;body.append(head,meta,snippet);card.append(rail,body);newsList.appendChild(card)}}
+function showNewsFallback(name){newsList.innerHTML='';const box=document.createElement('div');box.className='news-empty';box.innerHTML=`Live feed is temporarily unavailable. Current searches for <b>${name}</b>:`;const links=document.createElement('div');links.className='fallback-links';for(const [label,q] of[['Cyber attacks',`${name} cyber attack`],['Ransomware',`${name} ransomware`],['Data breaches',`${name} data breach`]]){const a=document.createElement('a');a.target='_blank';a.rel='noopener noreferrer';a.href=`https://news.google.com/search?q=${encodeURIComponent(q)}`;a.textContent=`${label} ↗`;links.appendChild(a)}box.appendChild(links);newsList.appendChild(box)}
+function loadNews(name){const req=++newsRequestId;newsList.innerHTML='<div class="news-loading">Connecting to live cyber-news feed…</div>';const qName=NEWS_ALIASES[name]||name,q=`"${qName}" (cybersecurity OR cyberattack OR ransomware OR hacking OR "data breach")`,cb=`__gdelt_${Date.now()}_${Math.floor(Math.random()*1e6)}`,script=document.createElement('script');const cleanup=()=>{try{delete window[cb]}catch{}script.remove()};const timer=setTimeout(()=>{if(req!==newsRequestId)return;cleanup();showNewsFallback(qName)},9500);window[cb]=(data)=>{clearTimeout(timer);cleanup();if(req!==newsRequestId)return;renderNewsArticles(data?.articles||[],qName)};script.onerror=()=>{clearTimeout(timer);cleanup();if(req===newsRequestId)showNewsFallback(qName)};script.src=`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&maxrecords=10&timespan=1month&sort=datedesc&format=jsonp&callback=${encodeURIComponent(cb)}`;document.head.appendChild(script)}
+
+const raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();
+function pointerToRay(e){const rect=renderer.domElement.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return false;mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);return true}
+addEventListener('mousemove',e=>{if(!pointerToRay(e)){tooltip.style.display='none';return}const hits=raycaster.intersectObjects(hitTargets.filter(x=>x.visible),false);if(hits.length){const d=hits[0].object.userData,act=activityFromPower(d.power),sev=severityFromPower(d.power),c=THEMES[currentTheme].risk[sev];tooltip.innerHTML=`<strong>${d.city||d.country}</strong>Activity: ${act}/100<div class="risk" style="color:#${c.toString(16).padStart(6,'0')}">${sev.toUpperCase()}</div><div style="margin-top:5px;opacity:.7">Click to open country feed</div>`;tooltip.style.left=e.clientX+'px';tooltip.style.top=e.clientY+'px';tooltip.style.display='block'}else tooltip.style.display='none'});
+renderer.domElement.addEventListener('click',e=>{if(!pointerToRay(e))return;const hits=raycaster.intersectObjects(hitTargets.filter(x=>x.visible),false);if(hits.length){const d=hits[0].object.userData;if(d.feature)openCountryFeature(d.feature,d)}});
+
+const light1=new THREE.PointLight(THEMES.default.glow,2.6,12);light1.position.set(4,4,5);scene.add(light1);const light2=new THREE.PointLight(0x0e90b0,1.8,10);light2.position.set(-5,-4,4);scene.add(light2);
+function animate(){requestAnimationFrame(animate);const now=performance.now(),t=now/1000;if(focusAnim){const raw=Math.min(1,(now-focusAnim.start)/focusAnim.duration),k=easeFocus(raw);group.quaternion.slerpQuaternions(focusAnim.fromQ,focusAnim.toQ,k);camera.position.lerpVectors(focusAnim.fromCam,focusAnim.toCam,k);camera.lookAt(controls.target);controls.autoRotate=false;if(raw>=1){focusAnim=null;controls.enabled=true;controls.autoRotate=autoRotateEnabled&&!detailOpen}}else controls.autoRotate=autoRotateEnabled&&!detailOpen;controls.update();for(const v of threatVisuals)if(v.endDot.visible){const pulse=1+Math.sin(t*2.1+v.phase)*.16;v.endDot.scale.setScalar(pulse);v.beamGlow.material.opacity=(v.severity==='critical'?.14:.075)+(Math.sin(t*2.45+v.phase)+1)*.018}updateLabels();renderer.render(scene,camera)}
+addEventListener('resize',resizeRenderer);
+const stageResizeObserver=new ResizeObserver(()=>resizeRenderer());stageResizeObserver.observe(stage);
+// Always start from a clean v5-like overview. Browsers may restore <select> state on refresh.
+selectedContinent='all';selectedCountry='all';maxSignals=32;showCountryNames=false;autoRotateEnabled=true;continentFilter.value='all';populateCountries();countryFilter.value='all';signalLimit.value='32';countryNamesToggle.checked=false;autoRotateToggle.checked=true;group.position.set(0,0,0);
+resizeRenderer();setMode('countries');setTheme('default');applyThreatFilters();updateFilterUI();controls.autoRotate=true;loading.classList.add('hidden');setTimeout(()=>loading.remove(),450);animate();
+</script>
+</body>
+</html>
