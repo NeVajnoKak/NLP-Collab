@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { IconType } from "react-icons";
 import {
   FiActivity, FiAlertTriangle, FiBell, FiCheckCircle, FiChevronLeft, FiChevronRight, FiCpu, FiDatabase,
-  FiDownload, FiEdit3, FiEye, FiFileText, FiGlobe, FiGrid, FiHome, FiLayers, FiList,
-  FiMaximize2, FiMinimize2, FiMonitor, FiPause, FiPlay, FiPlus, FiRefreshCw, FiRotateCcw, FiSearch,
+  FiBarChart2, FiClock, FiCompass, FiDownload, FiEdit3, FiEye, FiFileText, FiGlobe, FiGrid, FiHome, FiLayers, FiList,
+  FiMapPin, FiMaximize2, FiMinimize2, FiMonitor, FiPause, FiPlay, FiPlus, FiRadio, FiRefreshCw, FiRotateCcw, FiSearch,
   FiShare2, FiShield, FiSliders, FiTarget, FiTrash2, FiUploadCloud, FiX
 } from "react-icons/fi";
 
@@ -114,6 +114,52 @@ const qualityStats = [
   ["Relation F1", 91.6, "+0.5"], ["ATT&CK match confidence", 89.4, "+1.7"], ["Duplicate entity rate", 2.1, "-0.4"],
 ] as const;
 
+type GlobalNewsMetrics = {
+  articles: number;
+  articleDelta: number;
+  countries: number;
+  activeSources: number;
+  languages: number;
+  medianFreshness: string;
+  geoTagged: number;
+  regions: {label:string; pct:number}[];
+  languagesMix: {label:string; pct:number}[];
+  sourceMix: {label:string; pct:number}[];
+};
+
+const globalNewsByRange: Record<RangeKey, GlobalNewsMetrics> = {
+  "1h": {
+    articles:64, articleDelta:6.2, countries:28, activeSources:34, languages:9, medianFreshness:"6 min", geoTagged:81.4,
+    regions:[{label:"Europe",pct:31.2},{label:"North America",pct:27.4},{label:"Asia-Pacific",pct:22.6},{label:"MENA",pct:8.4},{label:"Latin America",pct:6.1},{label:"Africa",pct:4.3}],
+    languagesMix:[{label:"English",pct:69},{label:"Russian",pct:8},{label:"Spanish",pct:7},{label:"Chinese",pct:6},{label:"German",pct:4},{label:"Other",pct:6}],
+    sourceMix:[{label:"Security news",pct:43},{label:"Vendor research",pct:26},{label:"Gov / CERT",pct:18},{label:"OSINT",pct:9},{label:"Other",pct:4}],
+  },
+  "24h": {
+    articles:946, articleDelta:14.8, countries:72, activeSources:118, languages:18, medianFreshness:"11 min", geoTagged:79.8,
+    regions:[{label:"Europe",pct:29.4},{label:"North America",pct:23.8},{label:"Asia-Pacific",pct:24.1},{label:"MENA",pct:9.3},{label:"Latin America",pct:7.6},{label:"Africa",pct:5.8}],
+    languagesMix:[{label:"English",pct:64},{label:"Russian",pct:9},{label:"Spanish",pct:7},{label:"Chinese",pct:6},{label:"German",pct:5},{label:"Other",pct:9}],
+    sourceMix:[{label:"Security news",pct:42},{label:"Vendor research",pct:27},{label:"Gov / CERT",pct:16},{label:"OSINT",pct:10},{label:"Other",pct:5}],
+  },
+  "7d": {
+    articles:5781, articleDelta:11.3, countries:108, activeSources:214, languages:24, medianFreshness:"14 min", geoTagged:78.9,
+    regions:[{label:"Europe",pct:28.7},{label:"North America",pct:22.9},{label:"Asia-Pacific",pct:25.3},{label:"MENA",pct:9.8},{label:"Latin America",pct:7.1},{label:"Africa",pct:6.2}],
+    languagesMix:[{label:"English",pct:61},{label:"Russian",pct:10},{label:"Spanish",pct:8},{label:"Chinese",pct:7},{label:"German",pct:5},{label:"Other",pct:9}],
+    sourceMix:[{label:"Security news",pct:39},{label:"Vendor research",pct:28},{label:"Gov / CERT",pct:17},{label:"OSINT",pct:11},{label:"Other",pct:5}],
+  },
+  "30d": {
+    articles:24502, articleDelta:19.6, countries:132, activeSources:286, languages:31, medianFreshness:"18 min", geoTagged:77.6,
+    regions:[{label:"Europe",pct:27.6},{label:"North America",pct:22.1},{label:"Asia-Pacific",pct:26.7},{label:"MENA",pct:10.1},{label:"Latin America",pct:7.0},{label:"Africa",pct:6.5}],
+    languagesMix:[{label:"English",pct:58},{label:"Russian",pct:11},{label:"Spanish",pct:9},{label:"Chinese",pct:7},{label:"German",pct:5},{label:"Other",pct:10}],
+    sourceMix:[{label:"Security news",pct:37},{label:"Vendor research",pct:29},{label:"Gov / CERT",pct:17},{label:"OSINT",pct:12},{label:"Other",pct:5}],
+  },
+};
+
+const topCountryShares = [
+  {country:"United States",code:"US",share:18.6}, {country:"Germany",code:"DE",share:8.3},
+  {country:"United Kingdom",code:"GB",share:7.9}, {country:"Ukraine",code:"UA",share:6.8},
+  {country:"China",code:"CN",share:6.1}, {country:"India",code:"IN",share:5.2},
+];
+
 const serviceSeed = [
   {name:"Collector API",uptime:"99.99%",latency:42,state:"Operational"},
   {name:"NLP workers",uptime:"99.97%",latency:318,state:"Operational"},
@@ -170,6 +216,7 @@ export default function AdminPage(){
   const [sourceForm,setSourceForm]=useState({name:"",type:"RSS / web",url:"",cadence:"Every 30 min",status:"Active" as SourceStatus});
 
   const m=rangeMetrics[range];
+  const world=globalNewsByRange[range];
   const activeCount=useMemo(()=>sources.filter(s=>s.status==="Active").length,[sources]);
   const filteredJobs=useMemo(()=>jobs.filter(j=>{
     const q=jobQuery.trim().toLowerCase();
@@ -262,6 +309,7 @@ export default function AdminPage(){
         <button onClick={()=>scrollTo("graph")}><SideIcon icon={FiShare2}/> Knowledge graph</button>
         <small>INTELLIGENCE</small>
         <Link href="/intelligence"><SideIcon icon={FiGlobe}/> Threat map</Link>
+        <button onClick={()=>scrollTo("global-news")}><SideIcon icon={FiRadio}/> Global news</button>
         <button onClick={()=>scrollTo("attack-coverage")}><SideIcon icon={FiTarget}/> ATT&amp;CK coverage</button>
         <button onClick={exportStix}><SideIcon icon={FiUploadCloud}/> STIX export</button>
         <small>MANAGE</small>
@@ -298,6 +346,39 @@ export default function AdminPage(){
         {metricCard("relationships","Graph relationships",number(m.relationships),`↑ ${m.relationshipDelta}%`,`Neo4j edges`,FiShare2)}
         {metricCard("failed","Failed jobs",String(m.failed),"Needs review","click for details",FiAlertTriangle,true)}
       </div>
+
+      <section className="global-news-section" id="global-news">
+        <div className="global-news-heading">
+          <div><span className="eyebrow"><FiRadio/> GLOBAL NEWS INTELLIGENCE</span><h2>Worldwide collection coverage</h2><p>How much threat reporting the platform is collecting across countries, languages and source classes.</p></div>
+          <Link href="/intelligence" className="outline-action action-with-icon"><FiGlobe/> Open threat map</Link>
+        </div>
+
+        <div className="global-news-kpis">
+          <button onClick={()=>setNotice(`${number(world.articles)} news articles indexed in the ${range} window`)}><i><FiFileText/></i><span><small>News articles indexed</small><strong>{number(world.articles)}</strong><b>↑ {world.articleDelta}% vs previous {range}</b></span></button>
+          <button onClick={()=>setNotice(`${world.countries} countries represented in collected reporting`)}><i><FiMapPin/></i><span><small>Countries represented</small><strong>{world.countries}</strong><b>{world.geoTagged}% geo-tagged</b></span></button>
+          <button onClick={()=>setNotice(`${world.activeSources} international sources active`)}><i><FiRadio/></i><span><small>Active global sources</small><strong>{world.activeSources}</strong><b>news · CERT · vendors · OSINT</b></span></button>
+          <button onClick={()=>setNotice(`${world.languages} languages detected in the current window`)}><i><FiCompass/></i><span><small>Languages detected</small><strong>{world.languages}</strong><b>automatic language detection</b></span></button>
+          <button onClick={()=>setNotice(`Median article freshness is ${world.medianFreshness}`)}><i><FiClock/></i><span><small>Median freshness</small><strong>{world.medianFreshness}</strong><b>publish → ingestion latency</b></span></button>
+        </div>
+
+        <div className="global-news-grid">
+          <article className="panel geo-panel">
+            <div className="panel-head"><div><h2>Regional article volume</h2><p>Share of collected reporting by detected geography · {range}</p></div><FiGlobe className="panel-head-icon"/></div>
+            <div className="geo-bars">{world.regions.map(region=><button key={region.label} onClick={()=>setNotice(`${region.label}: ${region.pct}% of global news volume`)}><span><b>{region.label}</b><strong>{region.pct}%</strong></span><i><em style={{width:`${region.pct/Math.max(...world.regions.map(x=>x.pct))*100}%`}}/></i></button>)}</div>
+          </article>
+
+          <article className="panel country-panel">
+            <div className="panel-head"><div><h2>Top publishing countries</h2><p>Highest article volume after country resolution</p></div><FiMapPin className="panel-head-icon"/></div>
+            <div className="country-volume-list">{topCountryShares.map((item,index)=>{const count=Math.max(1,Math.round(world.articles*item.share/100));return <button key={item.code} onClick={()=>setNotice(`${item.country}: ${number(count)} collected articles · ${item.share}% share`)}><span className="country-rank">{String(index+1).padStart(2,"0")}</span><span><b>{item.country}</b><small>{item.code}</small></span><strong>{number(count)}<small>{item.share}%</small></strong></button>})}</div>
+          </article>
+
+          <article className="panel mix-panel">
+            <div className="panel-head"><div><h2>Language &amp; source mix</h2><p>What the worldwide collector is reading</p></div><FiBarChart2 className="panel-head-icon"/></div>
+            <div className="mix-section"><div className="mix-title"><span>Languages</span><b>{world.languages} detected</b></div>{world.languagesMix.map(item=><button key={item.label} onClick={()=>setNotice(`${item.label}: ${item.pct}% of collected news`)}><span>{item.label}</span><i><em style={{width:`${item.pct}%`}}/></i><strong>{item.pct}%</strong></button>)}</div>
+            <div className="mix-section source-mix"><div className="mix-title"><span>Source classes</span><b>{world.activeSources} active</b></div>{world.sourceMix.map(item=><button key={item.label} onClick={()=>setNotice(`${item.label}: ${item.pct}% of active global collection`)}><span>{item.label}</span><i><em style={{width:`${item.pct}%`}}/></i><strong>{item.pct}%</strong></button>)}</div>
+          </article>
+        </div>
+      </section>
 
       <div className="dashboard-row charts-row" id="graph">
         <article className="panel throughput-panel v2-panel"><div className="panel-head"><div><h2>Pipeline throughput</h2><p>Documents per interval across processing stages · {range}</p></div><span className="panel-badge"><i/> LIVE SNAPSHOT</span></div><div className="throughput-chart"><div className="y-axis"><span>160</span><span>120</span><span>80</span><span>40</span><span>0</span></div><div className="chart-plot"><span/><span/><span/><span/><span/><svg viewBox="0 0 700 230" preserveAspectRatio="none"><polyline className="dash-line graph-writes" points={linePoints(m.graphWrites)}/><polyline className="dash-line extracted-line" points={linePoints(m.extracted)}/><polyline className="dash-line" points={linePoints(m.throughput)}/></svg><div className="x-axis"><span>{range==="1h"?"-55m":range==="24h"?"04:00":"Start"}</span><span>{range==="1h"?"-45m":"08:00"}</span><span>{range==="1h"?"-30m":"12:00"}</span><span>{range==="1h"?"-20m":"16:00"}</span><span>{range==="1h"?"-10m":"20:00"}</span><span>Now</span></div></div></div><div className="chart-legend"><span><i className="cyan"/> Processed</span><span><i className="violet"/> Extracted</span><span><i className="green"/> Graph writes</span><strong>Peak {Math.max(...m.throughput)} docs/interval</strong></div></article>
