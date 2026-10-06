@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cyber Threat Globe — version13-gpt",
+  title: "Cyber Threat Globe",
   description: "Interactive global cyber activity visualization",
 };
 
