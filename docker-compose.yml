@@ -1,0 +1,29 @@
+services:
+  ml:
+    image: python:3.13-slim
+    working_dir: /app
+    volumes:
+      - ./ml:/app
+    expose:
+      - "8001"
+    command: sh -lc "pip install -r requirements.txt && uvicorn main:app --host 0.0.0.0 --port 8001"
+  back:
+    image: golang:1.24-alpine
+    working_dir: /app
+    volumes:
+      - ./back:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - ML_URL=http://ml:8001
+    depends_on:
+      - ml
+    command: sh -lc "go mod download && go run ."
+  front:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ./front:/app
+    ports:
+      - "3000:3000"
+    command: sh -lc "npm install && npm run dev -- -H 0.0.0.0 -p 3000"
