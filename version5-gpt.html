@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cyber Threat Globe — Themes & Severity</title>
+<style>
+:root{
+  --bg:#02050d;
+  --glow-a:rgba(31,194,221,.24);
+  --glow-b:rgba(21,156,190,.18);
+  --glow-c:rgba(8,50,69,.17);
+  --accent:#7df1ff;
+  --accent2:#68efff;
+  --text:#c9f6ff;
+  --muted:#a9eefa;
+  --panel:rgba(3,10,18,.58);
+  --panel-border:rgba(116,235,255,.14);
+}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{
+  background:
+    radial-gradient(circle at 76% 4%,var(--glow-a),transparent 23%),
+    radial-gradient(circle at 14% 96%,var(--glow-b),transparent 26%),
+    radial-gradient(circle at 50% 44%,var(--glow-c),transparent 36%),
+    var(--bg);
+  transition:background .35s ease;
+}
+body[data-theme="alert"]{
+  --bg:#080307;--glow-a:rgba(255,42,72,.22);--glow-b:rgba(255,103,40,.13);--glow-c:rgba(95,10,22,.22);
+  --accent:#ff677d;--accent2:#ff334e;--text:#ffe9ed;--muted:#ffb3bd;--panel:rgba(22,5,10,.62);--panel-border:rgba(255,93,116,.18)
+}
+body[data-theme="violet"]{
+  --bg:#05030d;--glow-a:rgba(137,79,255,.23);--glow-b:rgba(79,173,255,.15);--glow-c:rgba(73,30,123,.22);
+  --accent:#c79cff;--accent2:#9d6cff;--text:#f1eaff;--muted:#d0b8ff;--panel:rgba(10,6,25,.62);--panel-border:rgba(176,133,255,.18)
+}
+#app{position:relative;width:100%;height:100%}canvas{display:block}
+.vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 46%,rgba(0,0,0,.18) 72%,rgba(0,0,0,.54) 100%);z-index:3}
+.grain{position:absolute;inset:0;pointer-events:none;opacity:.13;z-index:4;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.10'/%3E%3C/svg%3E");mix-blend-mode:screen}
+.hud{position:absolute;left:28px;top:24px;z-index:8;color:var(--text);pointer-events:none;letter-spacing:.13em;text-transform:uppercase;font-size:10px;opacity:.82}.hud strong{display:block;color:var(--accent);font-size:12px;margin-bottom:7px;letter-spacing:.18em}
+.status{position:absolute;right:28px;top:24px;z-index:8;display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.82;pointer-events:none}.status i{width:6px;height:6px;border-radius:50%;background:var(--accent2);box-shadow:0 0 12px var(--accent2);animation:pulse 1.8s infinite}@keyframes pulse{50%{opacity:.35;transform:scale(.7)}}
+.controls{position:absolute;left:28px;top:86px;z-index:9;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.segmented{display:flex;gap:6px;padding:6px;border-radius:14px;border:1px solid var(--panel-border);background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.28)}.btn{appearance:none;border:0;cursor:pointer;padding:10px 14px;border-radius:10px;background:transparent;color:var(--muted);font-size:11px;letter-spacing:.10em;text-transform:uppercase;transition:.2s}.btn:hover{background:rgba(255,255,255,.07);color:#fff}.btn.active{background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.06));color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.14),0 0 16px color-mix(in srgb,var(--accent) 18%,transparent)}
+.theme-label{display:flex;align-items:center;padding:0 4px 0 2px;color:var(--muted);font-size:9px;letter-spacing:.12em;text-transform:uppercase}
+.chip{padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--panel-border);color:var(--muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase;backdrop-filter:blur(12px)}
+.legend{position:absolute;right:28px;bottom:28px;z-index:8;padding:12px 14px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border);backdrop-filter:blur(12px);box-shadow:0 14px 40px rgba(0,0,0,.26)}
+.legend-title{color:#fff;font-size:10px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:9px}.legend-row{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:10px;margin:5px 0}.legend-dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 10px currentColor}
+.labels{position:absolute;inset:0;pointer-events:none;z-index:7}.city-label{position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:11px;line-height:1;letter-spacing:.04em;white-space:nowrap;text-shadow:0 0 8px color-mix(in srgb,var(--accent) 70%,transparent),0 0 18px color-mix(in srgb,var(--accent) 38%,transparent),0 1px 1px rgba(0,0,0,.7);opacity:.96}.city-label::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:7px;vertical-align:1px;background:var(--accent);box-shadow:0 0 10px var(--accent)}
+.mode-badge{position:absolute;left:28px;bottom:28px;z-index:8;padding:10px 12px;border-radius:12px;background:var(--panel);border:1px solid var(--panel-border);color:var(--muted);font-size:11px;letter-spacing:.06em;backdrop-filter:blur(12px);pointer-events:none}.mode-badge b{color:#fff}
+.tooltip{position:fixed;z-index:10;display:none;pointer-events:none;padding:10px 12px;border:1px solid var(--panel-border);border-radius:10px;background:rgba(2,8,16,.88);backdrop-filter:blur(10px);color:#dffaff;font-size:11px;box-shadow:0 12px 40px rgba(0,0,0,.35);transform:translate(13px,13px)}.tooltip strong{display:block;font-size:12px;color:#fff;margin-bottom:4px}.tooltip .risk{font-weight:700;margin-top:4px}
+.loading{position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;pointer-events:none;background:rgba(2,5,13,.32);backdrop-filter:blur(2px);transition:opacity .35s}.loading.hidden{opacity:0}.loader{padding:14px 18px;border-radius:14px;border:1px solid var(--panel-border);background:var(--panel);color:var(--accent);font-size:11px;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+@media(max-width:800px){.hud,.status{display:none}.controls{left:14px;top:14px;right:14px}.segmented{flex-wrap:wrap}.chip{display:none}.mode-badge{left:14px;bottom:14px}.legend{right:14px;bottom:14px}.city-label{font-size:10px}}
+
+body.detail-open .status,
+body.detail-open .legend{opacity:0;pointer-events:none}
+body.detail-open .controls{max-width:calc(50vw - 40px)}
+.news-panel{
+  position:fixed;right:0;top:0;bottom:0;width:50vw;z-index:30;
+  transform:translateX(102%);transition:transform .48s cubic-bezier(.2,.8,.2,1);
+  background:linear-gradient(180deg,color-mix(in srgb,var(--bg) 94%,#0d1a24 6%),color-mix(in srgb,var(--bg) 98%,#000 2%));
+  border-left:1px solid var(--panel-border);box-shadow:-30px 0 80px rgba(0,0,0,.36);
+  color:var(--text);overflow:hidden;display:flex;flex-direction:column;
+}
+body.detail-open .news-panel{transform:translateX(0)}
+.news-head{padding:28px 30px 20px;border-bottom:1px solid var(--panel-border);background:linear-gradient(180deg,color-mix(in srgb,var(--panel) 85%,transparent),transparent)}
+.news-topline{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.news-kicker{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);font-weight:700}
+.close-news{appearance:none;border:1px solid var(--panel-border);background:var(--panel);color:var(--text);width:38px;height:38px;border-radius:12px;cursor:pointer;font-size:20px;line-height:1;transition:.2s}
+.close-news:hover{background:rgba(255,255,255,.08);transform:scale(1.03)}
+.country-title{margin:0;color:#fff;font-size:clamp(26px,3vw,44px);letter-spacing:-.045em;line-height:1}
+.country-sub{margin-top:8px;color:var(--muted);font-size:12px}
+.threat-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.summary-card{padding:12px 13px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-border)}
+.summary-card span{display:block;color:var(--muted);font-size:9px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.summary-card strong{font-size:18px;color:#fff}
+.summary-card strong.severity{font-size:13px;letter-spacing:.08em}
+.news-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 30px 12px}
+.news-toolbar h3{margin:0;color:#fff;font-size:13px;letter-spacing:.05em;text-transform:uppercase}
+.news-source{font-size:10px;color:var(--muted);padding:7px 9px;border-radius:999px;border:1px solid var(--panel-border);background:var(--panel)}
+.news-list{padding:0 22px 28px 30px;overflow:auto;flex:1}
+.news-loading,.news-empty{padding:22px 18px;border:1px dashed var(--panel-border);border-radius:14px;color:var(--muted);font-size:12px;line-height:1.6}
+.news-card{display:grid;grid-template-columns:1fr 92px;gap:14px;padding:16px 0;border-bottom:1px solid color-mix(in srgb,var(--panel-border) 76%,transparent);text-decoration:none;color:inherit}
+.news-card:last-child{border-bottom:0}
+.news-card:hover .news-title{color:var(--accent)}
+.news-title{font-size:14px;line-height:1.38;color:#f4fbff;font-weight:650;transition:.2s}
+.news-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;color:var(--muted);font-size:10px}
+.news-thumb{width:92px;height:70px;border-radius:11px;object-fit:cover;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06)}
+.news-thumb.placeholder{display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:20px;background:linear-gradient(135deg,var(--panel),rgba(255,255,255,.03))}
+.news-error-link{display:inline-block;margin-top:10px;color:var(--accent);text-decoration:none}
+.selection-note{padding:0 30px 16px;color:var(--muted);font-size:10px;line-height:1.5}
+@media(max-width:900px){
+  .news-panel{width:100vw}
+  body.detail-open .controls{display:none}
+  .threat-summary{grid-template-columns:1fr 1fr}
+  .news-head{padding:22px 18px 18px}.news-toolbar{padding:16px 18px 10px}.news-list{padding:0 18px 24px}.selection-note{padding:0 18px 14px}
+}
+
+</style>
+</head>
+<body data-theme="default">
+<div id="app">
+<div class="vignette"></div><div class="grain"></div>
+<div class="hud"><strong>Global Cyber Activity</strong>severity-colored threat visualization</div>
+<div class="status"><i></i>local geographic borders</div>
+<div class="controls">
+  <div class="segmented"><button class="btn active" id="btnCountries">Countries</button><button class="btn" id="btnContinents">Continents</button></div>
+  <div class="segmented"><span class="theme-label">Theme</span><button class="btn theme-btn active" data-theme="default">Default</button><button class="btn theme-btn" data-theme="alert">Alert</button><button class="btn theme-btn" data-theme="violet">Violet</button></div>
+  <div class="chip">ne_110m_admin_0_countries.geojson</div>
+</div>
+<div class="labels" id="labels"></div>
+<div class="mode-badge" id="modeBadge">Mode: <b>Countries</b> · Theme: <b>Default</b></div>
+<div class="legend"><div class="legend-title">Attack severity</div><div class="legend-row"><span class="legend-dot" style="color:#4fe3ff;background:#4fe3ff"></span>Low</div><div class="legend-row"><span class="legend-dot" style="color:#ffd166;background:#ffd166"></span>Medium</div><div class="legend-row"><span class="legend-dot" style="color:#ff8b3d;background:#ff8b3d"></span>High</div><div class="legend-row"><span class="legend-dot" style="color:#ff334e;background:#ff334e"></span>Critical</div></div>
+
+<aside class="news-panel" id="newsPanel" aria-hidden="true">
+  <div class="news-head">
+    <div class="news-topline">
+      <div class="news-kicker">Country threat drill-down</div>
+      <button class="close-news" id="closeNews" aria-label="Close">×</button>
+    </div>
+    <h2 class="country-title" id="countryTitle">Country</h2>
+    <div class="country-sub" id="countrySub">Selected cyber activity</div>
+    <div class="threat-summary">
+      <div class="summary-card"><span>Activity</span><strong id="detailActivity">0/100</strong></div>
+      <div class="summary-card"><span>Severity</span><strong class="severity" id="detailSeverity">LOW</strong></div>
+      <div class="summary-card"><span>Location</span><strong id="detailLocation">—</strong></div>
+    </div>
+  </div>
+  <div class="news-toolbar">
+    <h3>Recent cyber news</h3>
+    <div class="news-source">GDELT · last 30 days</div>
+  </div>
+  <div class="selection-note">News is loaded live for the selected country using cyber-security keywords. Click another threat on the left to switch countries.</div>
+  <div class="news-list" id="newsList"><div class="news-loading">Select a threat to load country news.</div></div>
+</aside>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="loading" id="loading"><div class="loader">Loading local GeoJSON…</div></div>
+</div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.166.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.166.1/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const GEOJSON_URL='./ne_110m_admin_0_countries.geojson';
+const app=document.getElementById('app'),loading=document.getElementById('loading');
+const newsPanel=document.getElementById('newsPanel'),newsList=document.getElementById('newsList');
+const countryTitle=document.getElementById('countryTitle'),countrySub=document.getElementById('countrySub');
+const detailActivity=document.getElementById('detailActivity'),detailSeverity=document.getElementById('detailSeverity'),detailLocation=document.getElementById('detailLocation');
+const closeNews=document.getElementById('closeNews');
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,innerWidth/innerHeight,.1,100);camera.position.set(.15,.12,7.15);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;app.prepend(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.05;controls.enablePan=false;controls.minDistance=4.5;controls.maxDistance=10;controls.autoRotate=true;controls.autoRotateSpeed=.22;
+const group=new THREE.Group();group.rotation.x=-.06;group.rotation.y=-.38;scene.add(group);const R=2.45;
+function ll(lat,lon,r=R){const phi=(90-lat)*Math.PI/180,theta=(lon+180)*Math.PI/180;return new THREE.Vector3(-r*Math.sin(phi)*Math.cos(theta),r*Math.cos(phi),r*Math.sin(phi)*Math.sin(theta))}
+
+const THEMES={
+  default:{fog:0x02050d,land:[.13,.80,.90],shell:0x0e6074,ring:0x25bfd6,border:0xffffff,glow:0x7cefff,star:0x3dc6dd,atmo1:0x0ac1d8,atmo2:0x1ddff1,risk:{low:0x4fe3ff,medium:0xffd166,high:0xff8b3d,critical:0xff334e}},
+  alert:{fog:0x080307,land:[.82,.18,.24],shell:0x5d1923,ring:0x9c2534,border:0xfff2f4,glow:0xff435f,star:0x8f2635,atmo1:0xff334e,atmo2:0xff6b4a,risk:{low:0xf1f5f9,medium:0xffba08,high:0xff6b35,critical:0xff163d}},
+  violet:{fog:0x05030d,land:[.49,.35,.90],shell:0x281b5b,ring:0x6048a8,border:0xf7f1ff,glow:0xb189ff,star:0x6450a8,atmo1:0x7c4dff,atmo2:0x4fa9ff,risk:{low:0x8bdcff,medium:0xc99cff,high:0xff6bd6,critical:0xff3459}}
+};
+let currentTheme='default',currentMode='countries',detailOpen=false,focusAnim=null,overviewState=null,newsRequestId=0;
+scene.fog=new THREE.FogExp2(THEMES.default.fog,.018);
+
+const atmosphere=[];
+for(const [mul,key,opacity] of [[1.025,'atmo1',.018],[1.07,'atmo2',.012]]){const m=new THREE.Mesh(new THREE.SphereGeometry(R*mul,72,72),new THREE.MeshBasicMaterial({color:THEMES.default[key],transparent:true,opacity,side:THREE.BackSide,blending:THREE.AdditiveBlending}));group.add(m);atmosphere.push({m,key})}
+const ringMat=new THREE.LineBasicMaterial({color:THEMES.default.ring,transparent:true,opacity:.055});for(const lat of [-60,-30,0,30,60]){const pts=[];for(let lon=-180;lon<=180;lon+=3)pts.push(ll(lat,lon,R*1.004));group.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts),ringMat))}
+const starsPos=[];for(let i=0;i<650;i++){const d=8+Math.random()*18,t=Math.random()*Math.PI*2,p=Math.acos(2*Math.random()-1);starsPos.push(d*Math.sin(p)*Math.cos(t),d*Math.cos(p),d*Math.sin(p)*Math.sin(t))}const starsGeo=new THREE.BufferGeometry();starsGeo.setAttribute('position',new THREE.Float32BufferAttribute(starsPos,3));const starsMat=new THREE.PointsMaterial({color:THEMES.default.star,size:.012,transparent:true,opacity:.25});scene.add(new THREE.Points(starsGeo,starsMat));
+
+const labeledCities=[
+{name:'New York',country:'United States',lat:40.71,lon:-74,power:1.20},{name:'San Francisco',country:'United States',lat:37.77,lon:-122.42,power:1.05},{name:'São Paulo',country:'Brazil',lat:-23.55,lon:-46.63,power:.82},{name:'London',country:'United Kingdom',lat:51.5,lon:-.12,power:.82},{name:'Frankfurt',country:'Germany',lat:50.11,lon:8.68,power:.74},{name:'Moscow',country:'Russia',lat:55.75,lon:37.62,power:1.15},{name:'Dubai',country:'United Arab Emirates',lat:25.2,lon:55.27,power:.70},{name:'Mumbai',country:'India',lat:19.07,lon:72.87,power:.90},{name:'Singapore',country:'Singapore',lat:1.35,lon:103.82,power:1.12},{name:'Tokyo',country:'Japan',lat:35.68,lon:139.69,power:1.05},{name:'Seoul',country:'South Korea',lat:37.56,lon:126.97,power:1.18},{name:'Beijing',country:'China',lat:39.90,lon:116.40,power:1.08},{name:'Sydney',country:'Australia',lat:-33.86,lon:151.20,power:.72},{name:'Johannesburg',country:'South Africa',lat:-26.20,lon:28.04,power:.55},{name:'Shanghai',country:'China',lat:31.23,lon:121.47,power:.97},{name:'Toronto',country:'Canada',lat:43.65,lon:-79.38,power:.70},{name:'Mexico City',country:'Mexico',lat:19.43,lon:-99.13,power:.69}
+];
+
+let geojson;try{const res=await fetch(GEOJSON_URL);if(!res.ok)throw new Error(`HTTP ${res.status}`);geojson=await res.json();if(geojson?.type!=='FeatureCollection')throw new Error('Invalid GeoJSON')}catch(err){loading.querySelector('.loader').innerHTML=`Could not load <b>${GEOJSON_URL}</b><br><span style="opacity:.7;text-transform:none">Put the GeoJSON file next to this HTML and run via localhost.</span>`;console.error(err);throw err}
+function extractPolygons(feature){const g=feature?.geometry;if(!g)return[];if(g.type==='Polygon')return[g.coordinates];if(g.type==='MultiPolygon')return g.coordinates;return[]}
+function featureName(f){const p=f?.properties||{};return p.ADMIN||p.NAME_EN||p.NAME||p.SOVEREIGNT||p.BRK_NAME||'Unknown country'}
+const preparedPolygons=[];for(const f of geojson.features){for(const rings of extractPolygons(f)){if(!rings?.length)continue;const outer=rings[0];let minLon=Infinity,maxLon=-Infinity,minLat=Infinity,maxLat=-Infinity;for(const [lon,lat] of outer){minLon=Math.min(minLon,lon);maxLon=Math.max(maxLon,lon);minLat=Math.min(minLat,lat);maxLat=Math.max(maxLat,lat)}preparedPolygons.push({rings,minLon,maxLon,minLat,maxLat,wrap:maxLon-minLon>180,feature:f})}}
+function pointInRing(lon,lat,ring,wrap=false){let x=lon;if(wrap&&x<0)x+=360;let inside=false;for(let i=0,j=ring.length-1;i<ring.length;j=i++){let xi=ring[i][0],yi=ring[i][1],xj=ring[j][0],yj=ring[j][1];if(wrap){if(xi<0)xi+=360;if(xj<0)xj+=360}const hit=((yi>lat)!=(yj>lat))&&(x<(xj-xi)*(lat-yi)/(yj-yi+1e-12)+xi);if(hit)inside=!inside}return inside}
+function countryAt(lon,lat){for(const p of preparedPolygons){if(lat<p.minLat||lat>p.maxLat)continue;if(!p.wrap&&(lon<p.minLon||lon>p.maxLon))continue;if(!pointInRing(lon,lat,p.rings[0],p.wrap))continue;let hole=false;for(let h=1;h<p.rings.length;h++)if(pointInRing(lon,lat,p.rings[h],p.wrap)){hole=true;break}if(!hole)return p.feature}return null}
+function landContains(lon,lat){return !!countryAt(lon,lat)}
+
+const segmentMap=new Map(),allSegments=[];const roundCoord=n=>Math.round(n*1e5)/1e5,pointKey=p=>`${roundCoord(p[0])},${roundCoord(p[1])}`;function segmentKey(a,b){const ak=pointKey(a),bk=pointKey(b);return ak<bk?`${ak}|${bk}`:`${bk}|${ak}`}
+for(const f of geojson.features){for(const rings of extractPolygons(f)){for(const ring of rings){if(!ring||ring.length<2)continue;for(let i=0;i<ring.length-1;i++){const a=ring[i],b=ring[i+1],seg={a,b};allSegments.push(seg);const key=segmentKey(a,b),e=segmentMap.get(key);if(e)e.count++;else segmentMap.set(key,{count:1,seg})}}}}
+const coastSegments=[];for(const {count,seg} of segmentMap.values())if(count===1)coastSegments.push(seg);
+function segPositions(segments,radius){const p=[];for(const {a,b} of segments){const va=ll(a[1],a[0],radius),vb=ll(b[1],b[0],radius);p.push(va.x,va.y,va.z,vb.x,vb.y,vb.z)}return p}
+function makeSeg(segments,radius,color,opacity){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(segPositions(segments,radius),3));return new THREE.LineSegments(g,new THREE.LineBasicMaterial({color,transparent:true,opacity,depthTest:true}))}
+function featureSegments(feature){const segments=[];for(const rings of extractPolygons(feature)){for(const ring of rings){for(let i=0;i<ring.length-1;i++)segments.push({a:ring[i],b:ring[i+1]})}}return segments}
+const countryBorders=makeSeg(allSegments,R*1.007,THEMES.default.border,.78),countryGlow=makeSeg(allSegments,R*1.011,THEMES.default.glow,.18),countryGlow2=makeSeg(allSegments,R*1.015,THEMES.default.border,.06);const coastBorders=makeSeg(coastSegments,R*1.009,THEMES.default.border,.96),coastGlow=makeSeg(coastSegments,R*1.014,THEMES.default.glow,.22),coastGlow2=makeSeg(coastSegments,R*1.019,THEMES.default.border,.07);group.add(countryBorders,countryGlow,countryGlow2,coastBorders,coastGlow,coastGlow2);
+const selectionGroup=new THREE.Group();group.add(selectionGroup);
+function clearSelection(){while(selectionGroup.children.length){const c=selectionGroup.children.pop();c.geometry?.dispose();c.material?.dispose()}}
+function highlightCountry(feature,severity){clearSelection();if(!feature)return;const segs=featureSegments(feature),risk=THEMES[currentTheme].risk[severity];selectionGroup.add(makeSeg(segs,R*1.022,risk,.98),makeSeg(segs,R*1.029,risk,.28),makeSeg(segs,R*1.036,0xffffff,.10))}
+
+const dotPositions=[],dotColorAttr=[];for(let lat=-82;lat<=82;lat+=1.25){const lonStep=1.25/Math.max(.30,Math.cos(lat*Math.PI/180));for(let lon=-180;lon<=180;lon+=lonStep){if(!landContains(lon,lat))continue;const v=ll(lat+(Math.random()-.5)*.12,lon+(Math.random()-.5)*.15,R);dotPositions.push(v.x,v.y,v.z);dotColorAttr.push(1,1,1)}}const landGeo=new THREE.BufferGeometry();landGeo.setAttribute('position',new THREE.Float32BufferAttribute(dotPositions,3));landGeo.setAttribute('color',new THREE.Float32BufferAttribute(dotColorAttr,3));const landMat=new THREE.PointsMaterial({size:.017,vertexColors:true,transparent:true,opacity:.93,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});const landPoints=new THREE.Points(landGeo,landMat);group.add(landPoints);
+const shellPos=[];for(let lat=-80;lat<=80;lat+=4.5){for(let lon=-180;lon<180;lon+=4.5/Math.max(.35,Math.cos(lat*Math.PI/180))){if(Math.random()>.80){const v=ll(lat,lon,R*1.002);shellPos.push(v.x,v.y,v.z)}}}const shellGeo=new THREE.BufferGeometry();shellGeo.setAttribute('position',new THREE.Float32BufferAttribute(shellPos,3));const shellMat=new THREE.PointsMaterial({color:THEMES.default.shell,size:.008,transparent:true,opacity:.18,depthWrite:false});group.add(new THREE.Points(shellGeo,shellMat));
+
+function severityFromPower(power){if(power>=.95)return'critical';if(power>=.72)return'high';if(power>=.52)return'medium';return'low'}
+function activityFromPower(power){return Math.min(100,Math.round(power*78))}
+const threatPoints=labeledCities.map(x=>({lat:x.lat,lon:x.lon,power:x.power,city:x.name,country:x.country}));
+for(let i=0;i<115;i++){let lat,lon,feature,guard=0;do{lat=-58+Math.random()*130;lon=-178+Math.random()*356;feature=countryAt(lon,lat);guard++}while(!feature&&guard<100);if(feature)threatPoints.push({lat,lon,power:.34+Math.random()*1.35,city:null,country:featureName(feature)})}
+const threatVisuals=[],endMeshes=[],hitTargets=[],lineGroup=new THREE.Group();group.add(lineGroup);
+for(const d of threatPoints){const start=ll(d.lat,d.lon,R*1.014),normal=start.clone().normalize(),end=start.clone().add(normal.multiplyScalar(.32+d.power*1.55)),sev=severityFromPower(d.power),color=THEMES.default.risk[sev];const data={...d,severity:sev,phase:Math.random()*Math.PI*2};const line=new THREE.Line(new THREE.BufferGeometry().setFromPoints([start,end]),new THREE.LineBasicMaterial({color,transparent:true,opacity:sev==='critical'?.88:sev==='high'?.72:.48}));line.userData=data;lineGroup.add(line);const endDot=new THREE.Mesh(new THREE.SphereGeometry(.012+d.power*.012,10,10),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.96,blending:THREE.AdditiveBlending}));endDot.position.copy(end);endDot.userData=data;lineGroup.add(endDot);endMeshes.push(endDot);const hit=new THREE.Mesh(new THREE.SphereGeometry(.07,8,8),new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false}));hit.position.copy(end);hit.userData=data;lineGroup.add(hit);hitTargets.push(hit);const baseDot=new THREE.Mesh(new THREE.SphereGeometry(.012,8,8),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.82}));baseDot.position.copy(start);lineGroup.add(baseDot);threatVisuals.push({line,endDot,baseDot,severity:sev})}
+
+const labelsEl=document.getElementById('labels');const cityLabels=labeledCities.map(city=>{const el=document.createElement('div');el.className='city-label';el.textContent=city.name;labelsEl.appendChild(el);return{...city,el,baseVec:ll(city.lat,city.lon,R*1.02)}});
+function renderWidth(){return renderer.domElement.getBoundingClientRect().width||innerWidth}
+function updateLabels(){const vw=renderWidth();for(const label of cityLabels){const world=label.baseVec.clone().applyMatrix4(group.matrixWorld),scr=world.clone().project(camera),normal=world.clone().normalize(),camDir=camera.position.clone().sub(world).normalize(),visible=normal.dot(camDir)>.18&&scr.z<1;if(!visible){label.el.style.display='none';continue}label.el.style.display='block';label.el.style.left=((scr.x*.5+.5)*vw)+'px';label.el.style.top=((-scr.y*.5+.5)*innerHeight-10)+'px'}}
+
+const btnCountries=document.getElementById('btnCountries'),btnContinents=document.getElementById('btnContinents'),modeBadge=document.getElementById('modeBadge');function refreshBadge(){modeBadge.innerHTML=`Mode: <b>${currentMode==='countries'?'Countries':'Continents'}</b> · Theme: <b>${currentTheme[0].toUpperCase()+currentTheme.slice(1)}</b>`}function setMode(mode){currentMode=mode;const c=mode==='countries';countryBorders.visible=c;countryGlow.visible=c;countryGlow2.visible=c;btnCountries.classList.toggle('active',c);btnContinents.classList.toggle('active',!c);refreshBadge()}btnCountries.onclick=()=>setMode('countries');btnContinents.onclick=()=>setMode('continents');
+function recolorLand(theme){const arr=landGeo.attributes.color.array;const base=theme.land;for(let i=0;i<arr.length;i+=3){const lum=.70+Math.random()*.30;arr[i]=base[0]*lum;arr[i+1]=base[1]*lum;arr[i+2]=base[2]*lum}landGeo.attributes.color.needsUpdate=true}
+function setTheme(name){currentTheme=name;document.body.dataset.theme=name;localStorage.setItem('cyberGlobeTheme',name);const t=THEMES[name];scene.fog.color.setHex(t.fog);ringMat.color.setHex(t.ring);starsMat.color.setHex(t.star);shellMat.color.setHex(t.shell);atmosphere.forEach(x=>x.m.material.color.setHex(t[x.key]));countryBorders.material.color.setHex(t.border);countryGlow.material.color.setHex(t.glow);countryGlow2.material.color.setHex(t.border);coastBorders.material.color.setHex(t.border);coastGlow.material.color.setHex(t.glow);coastGlow2.material.color.setHex(t.border);recolorLand(t);for(const v of threatVisuals){const c=t.risk[v.severity];v.line.material.color.setHex(c);v.endDot.material.color.setHex(c);v.baseDot.material.color.setHex(c)}document.querySelectorAll('.theme-btn').forEach(b=>b.classList.toggle('active',b.dataset.theme===name));refreshBadge()}
+document.querySelectorAll('.theme-btn').forEach(b=>b.addEventListener('click',()=>setTheme(b.dataset.theme)));setMode('countries');setTheme(localStorage.getItem('cyberGlobeTheme')||'default');
+
+function resizeRenderer(){const w=detailOpen&&innerWidth>900?Math.floor(innerWidth*.5):innerWidth;renderer.setSize(w,innerHeight);camera.aspect=w/innerHeight;camera.updateProjectionMatrix()}
+function ease(t){return 1-Math.pow(1-t,3)}
+function startFocus(lat,lon,zoom=4.85,onDone=null){const localNormal=ll(lat,lon,1).normalize();const camDir=camera.position.clone().normalize();const targetQ=new THREE.Quaternion().setFromUnitVectors(localNormal,camDir);focusAnim={start:performance.now(),duration:850,fromQ:group.quaternion.clone(),toQ:targetQ,fromCam:camera.position.clone(),toCam:camDir.multiplyScalar(zoom),onDone};controls.enabled=false}
+function startRestore(){if(!overviewState)return;focusAnim={start:performance.now(),duration:760,fromQ:group.quaternion.clone(),toQ:overviewState.q.clone(),fromCam:camera.position.clone(),toCam:overviewState.cam.clone(),onDone:()=>{controls.enabled=true;controls.autoRotate=true;overviewState=null}}}
+
+const NEWS_ALIASES={'United States of America':'United States','Russian Federation':'Russia','Republic of Korea':'South Korea','Korea, Republic of':'South Korea','United Republic of Tanzania':'Tanzania'};
+function safeDate(raw){if(!raw)return'';const s=String(raw);const m=s.match(/(\d{4})(\d{2})(\d{2})T?(\d{2})?(\d{2})?/);if(!m)return s;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)));return d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}
+function renderNewsArticles(articles,country){newsList.innerHTML='';if(!articles?.length){const box=document.createElement('div');box.className='news-empty';box.textContent='No matching cyber-security articles were returned for this country in the last 30 days.';newsList.appendChild(box);return}for(const a of articles.slice(0,8)){const card=document.createElement('a');card.className='news-card';card.href=a.url||'#';card.target='_blank';card.rel='noopener noreferrer';const left=document.createElement('div');const title=document.createElement('div');title.className='news-title';title.textContent=a.title||'Untitled article';const meta=document.createElement('div');meta.className='news-meta';const domain=a.domain||(()=>{try{return new URL(a.url).hostname.replace(/^www\./,'')}catch{return''}})();meta.textContent=[domain,safeDate(a.seendate),a.sourcecountry].filter(Boolean).join(' · ');left.append(title,meta);let thumb;if(a.socialimage){thumb=document.createElement('img');thumb.className='news-thumb';thumb.src=a.socialimage;thumb.alt='';thumb.loading='lazy';thumb.referrerPolicy='no-referrer';thumb.onerror=()=>{thumb.replaceWith(makePlaceholder())}}else thumb=makePlaceholder();card.append(left,thumb);newsList.appendChild(card)}}
+function makePlaceholder(){const d=document.createElement('div');d.className='news-thumb placeholder';d.textContent='⌁';return d}
+function loadCountryNews(country){const req=++newsRequestId;newsList.innerHTML='<div class="news-loading">Loading live cyber-security news…</div>';const queryCountry=NEWS_ALIASES[country]||country;const q=`"${queryCountry}" (cybersecurity OR cyberattack OR ransomware OR hacking OR "data breach")`;const cb=`__gdelt_${Date.now()}_${Math.floor(Math.random()*1e6)}`;const script=document.createElement('script');const cleanup=()=>{try{delete window[cb]}catch{}script.remove()};const timeout=setTimeout(()=>{if(req!==newsRequestId)return;cleanup();showNewsError(queryCountry)},10000);window[cb]=(data)=>{clearTimeout(timeout);cleanup();if(req!==newsRequestId)return;renderNewsArticles(data?.articles||[],queryCountry)};script.onerror=()=>{clearTimeout(timeout);cleanup();if(req===newsRequestId)showNewsError(queryCountry)};script.src=`https://api.gdeltproject.org/api/v2/doc/doc?query=${encodeURIComponent(q)}&mode=artlist&maxrecords=8&timespan=1month&sort=datedesc&format=jsonp&callback=${encodeURIComponent(cb)}`;document.head.appendChild(script)}
+function showNewsError(country){newsList.innerHTML='';const box=document.createElement('div');box.className='news-empty';box.textContent='Live news could not be loaded from GDELT in this browser.';const link=document.createElement('a');link.className='news-error-link';link.target='_blank';link.rel='noopener noreferrer';link.href=`https://news.google.com/search?q=${encodeURIComponent(country+' cybersecurity')}`;link.textContent='Open Google News search →';box.append(document.createElement('br'),link);newsList.appendChild(box)}
+
+function openThreatDetail(d){const feature=countryAt(d.lon,d.lat);const country=d.country||featureName(feature);if(!detailOpen){overviewState={q:group.quaternion.clone(),cam:camera.position.clone()}}detailOpen=true;document.body.classList.add('detail-open');newsPanel.setAttribute('aria-hidden','false');resizeRenderer();controls.autoRotate=false;const activity=activityFromPower(d.power);const risk=THEMES[currentTheme].risk[d.severity];countryTitle.textContent=country;countrySub.textContent=d.city?`${d.city} · selected threat signal`:'Selected threat signal';detailActivity.textContent=`${activity}/100`;detailSeverity.textContent=d.severity.toUpperCase();detailSeverity.style.color=`#${risk.toString(16).padStart(6,'0')}`;detailLocation.textContent=d.city||'Regional';highlightCountry(feature,d.severity);startFocus(d.lat,d.lon,4.75,()=>{controls.enabled=true;controls.autoRotate=false});loadCountryNews(country)}
+function closeDetail(){if(!detailOpen)return;detailOpen=false;document.body.classList.remove('detail-open');newsPanel.setAttribute('aria-hidden','true');newsRequestId++;clearSelection();resizeRenderer();startRestore()}
+closeNews.addEventListener('click',closeDetail);addEventListener('keydown',e=>{if(e.key==='Escape')closeDetail()});
+
+const tooltip=document.getElementById('tooltip'),raycaster=new THREE.Raycaster(),mouse=new THREE.Vector2();
+function pointerToRay(e){const rect=renderer.domElement.getBoundingClientRect();if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return false;mouse.x=((e.clientX-rect.left)/rect.width)*2-1;mouse.y=-((e.clientY-rect.top)/rect.height)*2+1;raycaster.setFromCamera(mouse,camera);return true}
+addEventListener('mousemove',e=>{if(!pointerToRay(e)){tooltip.style.display='none';return}const hits=raycaster.intersectObjects(hitTargets,false);if(hits.length){const d=hits[0].object.userData,activity=activityFromPower(d.power),c=THEMES[currentTheme].risk[d.severity];tooltip.innerHTML=`<strong>${d.city||d.country||'Threat signal'}</strong>Activity index: ${activity}/100<div class="risk" style="color:#${c.toString(16).padStart(6,'0')}">${d.severity.toUpperCase()}</div><div style="margin-top:5px;opacity:.7">Click for country details</div>`;tooltip.style.left=e.clientX+'px';tooltip.style.top=e.clientY+'px';tooltip.style.display='block';if(!detailOpen)controls.autoRotate=false}else{tooltip.style.display='none';if(!detailOpen&&!focusAnim)controls.autoRotate=true}});
+renderer.domElement.addEventListener('click',e=>{if(!pointerToRay(e))return;const hits=raycaster.intersectObjects(hitTargets,false);if(hits.length){tooltip.style.display='none';openThreatDetail(hits[0].object.userData)}});
+
+const light1=new THREE.PointLight(0x21d9ef,3,12);light1.position.set(4,4,5);scene.add(light1);const light2=new THREE.PointLight(0x0e90b0,2,10);light2.position.set(-5,-4,4);scene.add(light2);
+loading.classList.add('hidden');setTimeout(()=>loading.remove(),450);
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();if(focusAnim){const raw=Math.min(1,(performance.now()-focusAnim.start)/focusAnim.duration),k=ease(raw);group.quaternion.slerpQuaternions(focusAnim.fromQ,focusAnim.toQ,k);camera.position.lerpVectors(focusAnim.fromCam,focusAnim.toCam,k);camera.lookAt(0,0,0);if(raw>=1){const done=focusAnim.onDone;focusAnim=null;done?.()}}controls.update();for(const m of endMeshes)m.scale.setScalar(1+Math.sin(t*2.2+m.userData.phase)*.22);updateLabels();renderer.render(scene,camera)}animate();
+addEventListener('resize',resizeRenderer);
+</script>
+</body>
+</html>
