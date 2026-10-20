@@ -196,12 +196,65 @@ function unwrapRingAround(ring,refLon){if(!ring?.length)return[];const out=[];le
 function pathPolygon(ctx,poly,xShift=0,refLon=0){const ring=unwrapRingAround(poly[0],refLon);if(!ring.length)return;const p0=canvasPoint(ring[0][0],ring[0][1]);ctx.beginPath();ctx.moveTo(p0[0]+xShift,p0[1]);for(let i=1;i<ring.length;i++){const p=canvasPoint(ring[i][0],ring[i][1]);ctx.lineTo(p[0]+xShift,p[1])}ctx.closePath();for(let h=1;h<poly.length;h++){const hr=unwrapRingAround(poly[h],refLon);if(!hr.length)continue;const q0=canvasPoint(hr[0][0],hr[0][1]);ctx.moveTo(q0[0]+xShift,q0[1]);for(let i=1;i<hr.length;i++){const q=canvasPoint(hr[i][0],hr[i][1]);ctx.lineTo(q[0]+xShift,q[1])}ctx.closePath()}}
 function drawFeatureFill(ctx,feature,fill){const ref=(centroids.get(feature)||{lon:0}).lon;ctx.save();ctx.fillStyle=fill;for(const poly of polygonsFromGeometry(feature.geometry)){for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){pathPolygon(ctx,poly,shift,ref);ctx.fill('evenodd')}}ctx.restore()}
 function featureCanvasBounds(feature){const ref=(centroids.get(feature)||{lon:0}).lon;let minX=Infinity,maxX=-Infinity,minY=Infinity,maxY=-Infinity;for(const poly of polygonsFromGeometry(feature.geometry)){const ring=unwrapRingAround(poly[0],ref);for(const [lon,lat] of ring){const [x,y]=canvasPoint(lon,lat);minX=Math.min(minX,x);maxX=Math.max(maxX,x);minY=Math.min(minY,y);maxY=Math.max(maxY,y)}}return{minX,maxX,minY,maxY,ref}}
-function drawImageContain(ctx,img,x,y,w,h){const iw=img.naturalWidth||img.width||3,ih=img.naturalHeight||img.height||2,scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;ctx.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
+// The country geometry is already the clip path. A flag must cover the entire
+// feature rectangle; `contain` leaves transparent strips on countries whose
+// geographic bounding-box ratio differs from the flag's own ratio.
+function drawFlagFullBleed(ctx,img,x,y,w,h){
+  // Geographic flags are decorative texture fills, so mapping the full flag to
+  // the geographic bounds is preferable to letterboxing or cropping stripes.
+  ctx.drawImage(img,x,y,w,h);
+}
 const flagCache=new Map();function loadFlagImage(iso){if(flagCache.has(iso))return flagCache.get(iso);const p=new Promise((resolve,reject)=>{const im=new Image();im.crossOrigin='anonymous';im.decoding='async';im.onload=()=>resolve(im);im.onerror=reject;im.src=`${FLAG_BASE}${iso}.svg`});flagCache.set(iso,p);return p}
-async function renderSelection(feature){selectedFeature=feature;overlayCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);if(!feature){overlayTex.needsUpdate=true;return}const center=centroids.get(feature),theme=THEMES[currentTheme];for(const f of features){if(f===feature)continue;const km=haversine(center,centroids.get(f));const op=neighborOpacity(km);if(op<.03)continue;const col=new THREE.Color(theme.neighbor);drawFeatureFill(overlayCtx,f,`rgba(${Math.round(col.r*255)},${Math.round(col.g*255)},${Math.round(col.b*255)},${op})`)}const iso=featureISO2(feature);if(iso){try{const img=await loadFlagImage(iso); if (!isActive()) return; const b=featureCanvasBounds(feature),w=Math.max(100,b.maxX-b.minX),h=Math.max(60,b.maxY-b.minY);for(const poly of polygonsFromGeometry(feature.geometry)){for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){overlayCtx.save();pathPolygon(overlayCtx,poly,shift,b.ref);overlayCtx.clip('evenodd');overlayCtx.globalAlpha=.98;drawImageContain(overlayCtx,img,b.minX+shift,b.minY,w,h);overlayCtx.restore()}}}catch(err){console.warn('Flag overlay failed',featureName(feature),err);drawFeatureFill(overlayCtx,feature,'rgba(255,255,255,.25)')}}else drawFeatureFill(overlayCtx,feature,'rgba(255,255,255,.25)');const ref=(centroids.get(feature)||{lon:0}).lon;overlayCtx.save();overlayCtx.strokeStyle='rgba(255,255,255,.98)';overlayCtx.lineWidth=3;overlayCtx.lineJoin='round';for(const poly of polygonsFromGeometry(feature.geometry))for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){pathPolygon(overlayCtx,poly,shift,ref);overlayCtx.stroke()}overlayCtx.restore();overlayTex.needsUpdate=true}
+// A newer country/continent selection invalidates any still-loading flag image.
+let selectionRenderId=0;
+async function renderSelection(feature){
+  const renderId=++selectionRenderId;
+  selectedFeature=feature;
+  overlayCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);
+  if(!feature){overlayTex.needsUpdate=true;return}
+  const center=centroids.get(feature),theme=THEMES[currentTheme];
+  for(const f of features){
+    if(f===feature)continue;
+    const km=haversine(center,centroids.get(f)),op=neighborOpacity(km);
+    if(op<.03)continue;
+    const col=new THREE.Color(theme.neighbor);
+    drawFeatureFill(overlayCtx,f,`rgba(${Math.round(col.r*255)},${Math.round(col.g*255)},${Math.round(col.b*255)},${op})`);
+  }
+  const iso=featureISO2(feature);
+  if(iso){
+    try{
+      const img=await loadFlagImage(iso);
+      if(!isActive()||renderId!==selectionRenderId)return;
+      const b=featureCanvasBounds(feature),w=Math.max(1,b.maxX-b.minX),h=Math.max(1,b.maxY-b.minY);
+      // Draw the *entire* image into the bounding rectangle, including across
+      // the +/-180 longitude seam (Russia, Fiji, Aleutian islands).
+      for(const poly of polygonsFromGeometry(feature.geometry)){
+        for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){
+          overlayCtx.save();
+          pathPolygon(overlayCtx,poly,shift,b.ref);
+          overlayCtx.clip('evenodd');
+          overlayCtx.globalAlpha=.98;
+          drawFlagFullBleed(overlayCtx,img,b.minX+shift,b.minY,w,h);
+          overlayCtx.restore();
+        }
+      }
+    }catch(err){
+      if(!isActive()||renderId!==selectionRenderId)return;
+      console.warn('Flag overlay failed',featureName(feature),err);
+      drawFeatureFill(overlayCtx,feature,'rgba(255,255,255,.25)');
+    }
+  }else drawFeatureFill(overlayCtx,feature,'rgba(255,255,255,.25)');
+  if(!isActive()||renderId!==selectionRenderId)return;
+  const ref=(centroids.get(feature)||{lon:0}).lon;
+  overlayCtx.save();overlayCtx.strokeStyle='rgba(255,255,255,.98)';overlayCtx.lineWidth=3;overlayCtx.lineJoin='round';
+  for(const poly of polygonsFromGeometry(feature.geometry))for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){
+    pathPolygon(overlayCtx,poly,shift,ref);overlayCtx.stroke();
+  }
+  overlayCtx.restore();overlayTex.needsUpdate=true;
+}
 function drawFeatureOutline(ctx,feature,stroke='rgba(255,255,255,.98)',lineWidth=3,glow='#7cefff',blur=12){const ref=(centroids.get(feature)||{lon:0}).lon;ctx.save();ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.lineJoin='round';ctx.lineCap='round';if(glow){ctx.shadowColor=glow;ctx.shadowBlur=blur}for(const poly of polygonsFromGeometry(feature.geometry))for(const shift of[-overlayCanvas.width,0,overlayCanvas.width]){pathPolygon(ctx,poly,shift,ref);ctx.stroke()}ctx.restore()}
 function distanceToRegion(feature,regionFeatures){const c=centroids.get(feature);let best=Infinity;for(const rf of regionFeatures){const d=haversine(c,centroids.get(rf));if(d<best)best=d;if(best<=350)break}return best}
-function renderContinentSelection(continent){selectedFeature=null;overlayCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);if(!continent||continent==='all'){overlayTex.needsUpdate=true;return}const regionFeatures=features.filter(f=>featureContinent(f)===continent),regionSet=new Set(regionFeatures),theme=THEMES[currentTheme],col=new THREE.Color(theme.neighbor),glow=`#${theme.glow.toString(16).padStart(6,'0')}`;for(const f of features){if(regionSet.has(f))continue;const km=distanceToRegion(f,regionFeatures),op=neighborOpacity(km);if(op<.03)continue;drawFeatureFill(overlayCtx,f,`rgba(${Math.round(col.r*255)},${Math.round(col.g*255)},${Math.round(col.b*255)},${op})`)}const core=new THREE.Color(theme.glow);for(const f of regionFeatures){drawFeatureFill(overlayCtx,f,`rgba(${Math.round(core.r*255)},${Math.round(core.g*255)},${Math.round(core.b*255)},.11)`);drawFeatureOutline(overlayCtx,f,'rgba(255,255,255,.98)',3,glow,14)}overlayTex.needsUpdate=true}
+function renderContinentSelection(continent){++selectionRenderId;selectedFeature=null;overlayCtx.clearRect(0,0,overlayCanvas.width,overlayCanvas.height);if(!continent||continent==='all'){overlayTex.needsUpdate=true;return}const regionFeatures=features.filter(f=>featureContinent(f)===continent),regionSet=new Set(regionFeatures),theme=THEMES[currentTheme],col=new THREE.Color(theme.neighbor),glow=`#${theme.glow.toString(16).padStart(6,'0')}`;for(const f of features){if(regionSet.has(f))continue;const km=distanceToRegion(f,regionFeatures),op=neighborOpacity(km);if(op<.03)continue;drawFeatureFill(overlayCtx,f,`rgba(${Math.round(col.r*255)},${Math.round(col.g*255)},${Math.round(col.b*255)},${op})`)}const core=new THREE.Color(theme.glow);for(const f of regionFeatures){drawFeatureFill(overlayCtx,f,`rgba(${Math.round(core.r*255)},${Math.round(core.g*255)},${Math.round(core.b*255)},.11)`);drawFeatureOutline(overlayCtx,f,'rgba(255,255,255,.98)',3,glow,14)}overlayTex.needsUpdate=true}
 
 
 const labeledCities=[
