@@ -6,7 +6,6 @@ from sklearn.linear_model import SGDClassifier
 from sklearn.pipeline import make_pipeline
 from joblib import dump
 D=Path(os.getenv('CTI_DATA_DIR','data')); root=D/'raw/annoctr/AnnoCTR/ner_json'
-sys.path.insert(0,str(Path(__file__).resolve().parent.parent)); from sync import write
 
 def features(tokens):
     for i,t in enumerate(tokens):
@@ -35,6 +34,7 @@ def load(split):
     return out
 
 def main():
+    sys.path.insert(0,str(Path(__file__).resolve().parent.parent)); from sync import write
     parts={k:load(k) for k in ('train','dev','test')}; train=parts['train']; X=[f for ts,_ in train for f in features(ts)]; y=[t for _,labels in train for t in labels]
     model=make_pipeline(DictVectorizer(),SGDClassifier(loss='log_loss',class_weight='balanced',max_iter=15,tol=1e-3,random_state=42)); model.fit(X,y); del X,y
     results=[]

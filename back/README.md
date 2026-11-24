@@ -48,3 +48,36 @@ No real datasets were downloadable in the build sandbox (network unavailable); r
 
 ## Test
 `go test ./...` and `python -m py_compile sync.py ml/train.py ml/ner.py ml/analyze.py`. Tests use isolated synthetic fixtures solely for software behavior; no fixtures enter the real dashboard.
+
+## ThreatBrief deployment — Vercel
+
+Frontend origin: `https://threatbrief.mercy.science`; backend origin: `https://api.threatbrief.mercy.science`.
+
+- Create the backend Vercel project with Root Directory `back` (or `.` if this folder is a separate repository). `Dockerfile.vercel` and `vercel.json` select the Container runtime (beta; subject to availability on your account). Do not use the Next.js preset for the backend.
+- Copy the values from `.env.production.example` into backend Project Settings → Environment Variables → Production. Set the backend custom domain under Domains, and configure DNS using Vercel's instructions. Do not add a frontend URL as the backend domain.
+- Set frontend `NEXT_PUBLIC_CTI_API_URL=https://api.threatbrief.mercy.science` in the frontend project, assign its custom domain and redeploy both projects. Do not add a trailing `/api` to the API URL.
+- Production is snapshot-based: `CTI_ENABLE_SYNC=false` disables the background import endpoint and hides sync controls. Data in the container is not persistent across instances/deployments. Generate approved snapshots and trained artifacts locally and include them at build time. Only publish files whose data/model licenses allow the intended access and redistribution; do not commit raw corpora, secrets or untrusted model artifacts. `data/*.json` and `data/*.joblib` are gitignored: explicitly `git add -f` each permitted generated file that you intend to deploy, not the whole directory. `countries.json` is bundled; no actual incident or model snapshots were supplied. A new deployment is needed after updating snapshots. Match training and deployment Python/scikit-learn versions before loading joblib files.
+- `/health` confirms API reachability, not availability of datasets. `/api/sources` reports dataset availability. CORS is not authentication; public inference and read endpoints need abuse controls and licensing review before open production use. Persistent storage and automated ingestion are not implemented in this snapshot version.
+
+Local development:
+
+```sh
+cp .env.example .env
+# Edit .env with your local settings and optional random token.
+source .venv/bin/activate
+set -a
+source .env
+set +a
+go run .
+```
+
+Go reads the process environment, not .env automatically; the shell commands above export it. Vercel injects project settings automatically. To verify production CORS:
+
+```sh
+curl -i -X OPTIONS https://api.threatbrief.mercy.science/api/analyze \
+  -H 'Origin: https://threatbrief.mercy.science' \
+  -H 'Access-Control-Request-Method: POST' \
+  -H 'Access-Control-Request-Headers: content-type'
+```
+
+Expect HTTP 204 and `Access-Control-Allow-Origin: https://threatbrief.mercy.science`.

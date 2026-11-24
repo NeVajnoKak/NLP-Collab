@@ -1,0 +1,9 @@
+.venv
+.git
+.vercel
+.env
+.env.*
+**/__pycache__
+**/*.pyc
+data/raw
+*.zip

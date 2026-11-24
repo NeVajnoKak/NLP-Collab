@@ -5,3 +5,8 @@ data/raw/
 data/*.json
 !data/countries.json
 data/*.joblib
+.env
+.env.*
+!.env.example
+!.env.production.example
+.vercel/

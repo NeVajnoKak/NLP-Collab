@@ -1,4 +1,12 @@
-export const API = (process.env.NEXT_PUBLIC_CTI_API_URL || 'http://localhost:8000').replace(/\/$/, '');
+const configuredAPI = process.env.NEXT_PUBLIC_CTI_API_URL?.trim();
+if (!configuredAPI && process.env.NODE_ENV === 'production') {
+  throw new Error('NEXT_PUBLIC_CTI_API_URL is required for production builds');
+}
+const apiURL = new URL(configuredAPI || 'http://localhost:8000');
+if (!['http:', 'https:'].includes(apiURL.protocol) || apiURL.username || apiURL.password || apiURL.pathname !== '/' || apiURL.search || apiURL.hash) {
+  throw new Error('NEXT_PUBLIC_CTI_API_URL must be an HTTP(S) origin without a path');
+}
+export const API = apiURL.origin;
 export type Count={name:string;count:number};
 export type Summary={total:number;mapped:number;countries:Count[];categories:Count[];industries:Count[];actors:Count[];timeline:Count[]};
 export type Incident={id:string;source:string;date:string;title:string;description:string;countries:string[];actor:string;organization:string;industry:string;category:string;url:string};

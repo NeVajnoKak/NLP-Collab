@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -230,7 +231,7 @@ func sources(w http.ResponseWriter, r *http.Request) {
 	}
 	runMu.Lock()
 	defer runMu.Unlock()
-	send(w, map[string]any{"items": out, "running": running, "message": jobMessage})
+	send(w, map[string]any{"items": out, "running": running, "message": jobMessage, "syncEnabled": syncEnabled()})
 }
 func graph(w http.ResponseWriter, r *http.Request) {
 	rows := filtered(r)
@@ -273,6 +274,42 @@ func graph(w http.ResponseWriter, r *http.Request) {
 	}
 	send(w, map[string]any{"nodes": nodes, "edges": edges, "method": "Structured incident records; not NLP predictions"})
 }
+
+// Local imports are supported; stateless deployments explicitly disable them.
+func syncEnabled() bool {
+	return !strings.EqualFold(strings.TrimSpace(os.Getenv("CTI_ENABLE_SYNC")), "false") && os.Getenv("CTI_ADMIN_TOKEN") != ""
+}
+
+// Only exact configured HTTP(S) origins are allowed, never a wildcard.
+func corsHandler(next http.Handler, configured string) http.Handler {
+	allowed := map[string]bool{}
+	for _, raw := range strings.Split(configured, ",") {
+		raw = strings.TrimRight(strings.TrimSpace(raw), "/")
+		u, err := url.Parse(raw)
+		if err == nil && (u.Scheme == "https" || u.Scheme == "http") && u.Host != "" && u.User == nil && u.Path == "" && u.RawQuery == "" && u.Fragment == "" {
+			allowed[raw] = true
+		}
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Add("Vary", "Origin")
+		o := r.Header.Get("Origin")
+		if o != "" {
+			if !allowed[o] {
+				http.Error(w, "Origin not allowed", http.StatusForbidden)
+				return
+			}
+			w.Header().Set("Access-Control-Allow-Origin", o)
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+			w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+		}
+		if r.Method == http.MethodOptions {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
 func main() {
 	if d := os.Getenv("CTI_DATA_DIR"); d != "" {
 		dataDir = d
@@ -345,6 +382,10 @@ func main() {
 		w.Write(out)
 	})
 	mux.HandleFunc("POST /api/sync", func(w http.ResponseWriter, r *http.Request) {
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("CTI_ENABLE_SYNC")), "false") {
+			http.Error(w, "Data synchronization is disabled in this deployment", http.StatusForbidden)
+			return
+		}
 		key := os.Getenv("CTI_ADMIN_TOKEN")
 		if key == "" || subtle.ConstantTimeCompare([]byte(r.Header.Get("Authorization")), []byte("Bearer "+key)) != 1 {
 			http.Error(w, "Sync requires CTI_ADMIN_TOKEN", 401)
@@ -393,22 +434,7 @@ func main() {
 	if origin == "" {
 		origin = "http://localhost:3000,http://127.0.0.1:3000"
 	}
-	h := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		o := r.Header.Get("Origin")
-		for _, a := range strings.Split(origin, ",") {
-			if o != "" && o == strings.TrimSpace(a) {
-				w.Header().Set("Access-Control-Allow-Origin", o)
-				w.Header().Add("Vary", "Origin")
-			}
-		}
-		w.Header().Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-		w.Header().Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
-		if r.Method == "OPTIONS" {
-			w.WriteHeader(204)
-			return
-		}
-		mux.ServeHTTP(w, r)
-	})
+	h := corsHandler(mux, origin)
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "8000"

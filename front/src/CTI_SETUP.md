@@ -23,3 +23,7 @@ No package.json or lockfile was supplied, so dependencies must be installed in t
 
 ## Visual refresh
 The landing page is preserved. Admin and intelligence now share its navy/cyan design system, logo, type, chart and map palette. No API routes or dependencies changed. Replace only `src/`; the previous `back/` and `.env.local` remain unchanged.
+
+## ThreatBrief production
+
+At the Next.js project root (not inside src), use `.env.local.example` as `.env.local` for development and the value from `.env.production.example` for Vercel Production. Frontend custom domain: `threatbrief.mercy.science`. Backend: `api.threatbrief.mercy.science`. The sole frontend variable is `NEXT_PUBLIC_CTI_API_URL`; production builds require it. Vercel must rebuild after a variable change. Backend CORS must contain the exact frontend origin. Keep secrets out of NEXT_PUBLIC variables. Production sync controls follow the backend's `syncEnabled` response. The existing package.json and lockfile are required; they were not in the supplied src archive.
