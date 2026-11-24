@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Cyber Threat Globe",
-  description: "Interactive global cyber activity visualization",
+  title: "CTI Knowledge System",
+  description: "Cyber threat intelligence, geographic analytics and knowledge graph research.",
 };
 
 export default function RootLayout({
