@@ -370,7 +370,11 @@ func main() {
 		cmd.Stdin = bytes.NewReader(b)
 		out, err := cmd.Output()
 		if err != nil {
-			log.Printf("analysis: %v", err)
+			if exitErr, ok := err.(*exec.ExitError); ok {
+				log.Printf("analysis: %v; python stderr: %.2000s", err, exitErr.Stderr)
+			} else {
+				log.Printf("analysis: %v", err)
+			}
 			http.Error(w, "Local analysis failed; check Python dependencies and model files", 500)
 			return
 		}

@@ -81,3 +81,15 @@ curl -i -X OPTIONS https://api.threatbrief.mercy.science/api/analyze \
 ```
 
 Expect HTTP 204 and `Access-Control-Allow-Origin: https://threatbrief.mercy.science`.
+
+## Vercel build-time ML training
+
+The Dockerfile (also supplied as Dockerfile.vercel for legacy deployments) downloads the official SMAH-CTI and AnnoCTR training files during image construction and trains both models in a separate stage. Only four model/metric artifacts are copied into the runtime image. If downloads or training fail, the deployment build fails rather than advertising unavailable ML. Build cache may reuse unchanged successful training layers. To force re-training, redeploy without build cache if available.
+
+Production settings: keep `CTI_DATA_DIR=/app/data`, `CTI_PYTHON=python3`, `CTI_ENABLE_SYNC=false`, and the existing frontend origin. Do not use `/tmp` with this snapshot configuration. No new secret is needed. Use the Container framework preset and the backend directory as the project root.
+
+To train locally instead: install `requirements.txt`, then run `CTI_DATA_DIR=data python ml/prepare_training.py` in the backend directory. It fetches the required files and trains both models; the four outputs are written to `data/`. The Docker build runs its own training independently of local files.
+
+Verify `/api/metrics` returns evaluated metrics for both classifiers and NER. POST JSON `{ "text": "A security report describes suspicious activity." }` to `/api/analyze` to check inference. Incident datasets are separate and must still be imported or deployed separately. This build does not implement automatic recurring training or persistent database writes.
+
+Upstream sources: SMAH-CTI (CC BY-NC 4.0, https://github.com/davidmohaisen/SMAH-CTI) and AnnoCTR (CC BY-SA 4.0, https://github.com/boschresearch/anno-ctr-lrec-coling-2024). Intended for academic noncommercial use; review applicable redistribution terms for trained artifacts. AnnoCTR is pinned to the revision used by the public Hugging Face loader. SMAH main data is checked against the published release SHA256; if upstream changes, review the release before changing the checksum.
