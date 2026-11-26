@@ -2,7 +2,7 @@
 __pycache__/
 *.pyc
 data/raw/
-data/*.json
+
 !data/countries.json
 data/*.joblib
 .env
