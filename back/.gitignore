@@ -10,3 +10,17 @@ data/*.joblib
 !.env.example
 !.env.production.example
 .vercel/
+
+data/severity_predictions.json
+data/severity_predictions.tmp
+
+data/*_similarity.json
+data/*_similarity.tmp
+data/severity_weighted.*
+data/weighted_metrics.*
+data/severity_category.*
+data/category_metrics.*
+data/four_class_metrics.*
+data/severity_four.*
+data/severity_expanded.*
+data/review/

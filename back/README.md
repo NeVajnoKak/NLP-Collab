@@ -93,3 +93,50 @@ To train locally instead: install `requirements.txt`, then run `CTI_DATA_DIR=dat
 Verify `/api/metrics` returns evaluated metrics for both classifiers and NER. POST JSON `{ "text": "A security report describes suspicious activity." }` to `/api/analyze` to check inference. Incident datasets are separate and must still be imported or deployed separately. This build does not implement automatic recurring training or persistent database writes.
 
 Upstream sources: SMAH-CTI (CC BY-NC 4.0, https://github.com/davidmohaisen/SMAH-CTI) and AnnoCTR (CC BY-SA 4.0, https://github.com/boschresearch/anno-ctr-lrec-coling-2024). Intended for academic noncommercial use; review applicable redistribution terms for trained artifacts. AnnoCTR is pinned to the revision used by the public Hugging Face loader. SMAH main data is checked against the published release SHA256; if upstream changes, review the release before changing the checksum.
+
+## Historical alerts
+
+Open /alerts or select Alerts in the workspace. GET /api/alerts accepts the incident filters plus region (continent), level and offset. Pages contain up to 12 records. Severity counts cover the selection before filtering by level. The country filter refers to incident targets. Missing geographic metadata can exclude records from regional results.
+
+The English rules in alerts.go select the highest matching impact across sentences. They use disruption of essential services for Critical, reported data theft, disclosure, encryption or financial theft for High, outages, defacement, account compromise or breach reports for Medium, and explicitly blocked attempts for Low. Unknown means no usable match. The summary extracts the opening sentence (up to 300 characters). Expand a report to check the matching sentence and source. These research heuristics have no measured accuracy and can miss impacts or misread reported claims. They run independently of the Python training artifacts.
+
+### Structured incident context
+
+When text rules return Unknown, context_impact.go checks the source category against reported consequences. CEDB Exploitive and EuRepoC theft or hijacking categories support access and disclosure checks. Disruptive and Disruption support availability checks. Mixed records can match either. Health Care and Social Assistance records also receive checks for urgent care interruptions and exposure of patient information. A category or organization name alone cannot assign severity. The alert includes the matched sentence. The original incident files remain unchanged.
+
+### Experimental severity estimates
+
+From back/ with Go on PATH and the project Python dependencies installed, run **python ml/alerts/severity.py**. This invokes **go run . export-severity** on both incident snapshots. The output data/severity_predictions.json contains content hashes and predicted levels only. Rebuild it after changing snapshots, rules or models. The hash includes source, category, industry, title and description. Use ml=0 to request rule-only operation.
+
+The Alerts page requests **/api/alerts?ml=1** by default and offers a rules-only comparison. Other API clients retain rule-only behavior unless they opt in. Rules always take priority. The severity script independently selects TF-IDF features for logistic regression and a linear SVM. It trains independently on unique descriptions labeled High or Medium by rules. Critical and Low have too few examples. Candidates require both classifiers to agree, a logistic score of at least 0.75, an absolute SVM margin of at least 0.5, matching impact vocabulary and sentence-level uncertainty screening. These are experimental thresholds. A two-class model can still misclassify unrelated incidents.
+
+The printed test macro F1 measures agreement with rule labels on a held-out grouped fold before refitting on all examples. The same wording can trigger rules and influence features. This metric cannot establish accuracy on Unknown records. Independent human review is needed before operational use.
+
+### Measurements and model evaluation
+
+The Alerts API supplies a measurements list when a sentence explicitly connects a quantity to exposed data, affected people, financial loss or interruption duration. The interface displays the original amount and supporting sentence. The quantity rules can raise a rating for a reported consequence. They preserve Critical ratings and avoid assigning Critical by magnitude alone. Their English patterns are conservative and can miss indirect wording.
+
+The severity training script normalizes Unicode, whitespace and HTML entities and attempts reversible encoding repairs on individual words. Source snapshots stay unchanged. It excludes identical cleaned descriptions with conflicting rule labels. Five stratified group folds keep descriptions differing only in punctuation or quantities together. Three folds train each classifier, one selects word TF-IDF or combined word and character TF-IDF by macro F1, and one measures agreement with rule labels. Neither this metric nor the number of resolved incidents establishes real-world accuracy.
+
+Run **python -m unittest discover -s tests** and **go test ./...** from back/ to check preprocessing and measurement behavior. Rebuild predictions with **python ml/alerts/severity.py**. This workflow uses scikit-learn without changing the original relevance or entity training scripts.
+
+### Reviewing repeated reports
+
+Alerts groups repeated URLs first (**uniqueSources=1**), then identical descriptions (**uniqueDescriptions=1**). Each pass trims outer whitespace, skips blank keys and keeps the highest severity, with the newest record breaking ties. Grouping follows dataset, geography, search and date filters and precedes severity filtering and pagination. Select **Show all incidents** to review repeated links and descriptions. API calls without either parameter retain the full incident view.
+
+Run **python ml/alerts/duplicates.py** from back/ after importing or replacing incident snapshots. The script builds separate local similarity indexes for CEDB and EuRepoC. A missing or outdated index disables similarity counts for that source. Run **python tests/test_duplicates.py** to test the matching behavior.
+
+The Alerts API counts selected incidents before pagination and the duplicate review filter. The API supports **match=exact**, **match=shared** and **match=similar**. Exact comparisons trim outer whitespace and skip blank fields. Extra copies count occurrences beyond the first, while the review filter displays all members of each repeated group. Link counts use distinct source URL field values without crawling or canonicalization. The separate news count uses distinct URLs in the entire news.json snapshot when available. Neither measure establishes how many full-text articles were collected.
+
+For descriptions at least ten words long, the offline index compares distinct texts using word unigram and bigram TF-IDF and cosine similarity. Each unordered pair scoring at least 0.90 counts once. Comparisons use a representative incident for each distinct text. Shared links or near-identical descriptions may refer to separate events. Review flags do not merge records or change severity ratings.
+
+### Rebuilding the CEDB expanded ensemble
+
+From back/ with Go on PATH, run these commands in order after loading the incident snapshots.
+
+1. Run **python ml/alerts/severity.py** for the baseline and **python ml/alerts/duplicates.py** for the similarity index.
+2. Run **python ml/alerts/weighted_severity.py**, then **python ml/alerts/category_severity.py**, then **python ml/alerts/four_class.py**. The weighted vote uses logistic regression, linear SVM and SGD. Category and four-class models fill gaps in earlier predictions.
+3. Follow REVIEW_GUIDE.md to prepare local review files if missing. Run **python ml/alerts/check_reviews.py**. Changed snapshots may require a new review sample.
+4. Run **python ml/alerts/expanded_severity.py --export** to generate data/severity_expanded.json. Omit --export for evaluation only.
+
+The CEDB Alerts page requests **ml=1&model=expanded**. After duplicate grouping, the final stage considers only remaining Unknown reports. Training uses 400 draft labels and 1,600 rule labels. Logistic regression and the linear SVM must agree on High or Medium and the top two SVM scores must differ by at least 0.15. Both review splits are excluded from the exported estimates. Agreement with 100 draft labels does not establish accuracy against independent human judgments. Local snapshots and review files are ignored by Git.
