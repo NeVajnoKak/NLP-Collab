@@ -1,6 +1,8 @@
 FROM golang:1.25-bookworm AS build
 WORKDIR /app
 COPY go.mod *.go ./
+COPY alerts/ ./alerts/
+COPY internal/ ./internal/
 RUN CGO_ENABLED=0 go build -trimpath -o /cti-server .
 
 FROM python:3.12-slim-bookworm AS python-base

@@ -1,6 +1,9 @@
 package main
 
 import (
+	"automatic/back/alerts"
+	"automatic/back/internal/model"
+
 	"bytes"
 	"context"
 	"crypto/subtle"
@@ -20,26 +23,9 @@ import (
 	"time"
 )
 
-type Incident struct {
-	ID           string   `json:"id"`
-	Source       string   `json:"source"`
-	Date         string   `json:"date"`
-	Title        string   `json:"title"`
-	Description  string   `json:"description"`
-	Countries    []string `json:"countries"`
-	Actor        string   `json:"actor"`
-	Organization string   `json:"organization"`
-	Industry     string   `json:"industry"`
-	Category     string   `json:"category"`
-	URL          string   `json:"url"`
-}
-type News struct {
-	Title            string `json:"title"`
-	URL              string `json:"url"`
-	Date             string `json:"date"`
-	PublisherCountry string `json:"publisherCountry"`
-	Domain           string `json:"domain"`
-}
+type Incident = model.Incident
+type News = model.News
+
 type Source struct {
 	ID      string `json:"id"`
 	Name    string `json:"name"`
@@ -310,11 +296,22 @@ func corsHandler(next http.Handler, configured string) http.Handler {
 	})
 }
 
+func alertHandler() alerts.Handler {
+	return alerts.Handler{DataDir: dataDir, Read: read, Filtered: filtered, Send: send}
+}
+
 func main() {
 	if d := os.Getenv("CTI_DATA_DIR"); d != "" {
 		dataDir = d
 	}
+	if len(os.Args) == 2 && os.Args[1] == "export-severity" {
+		if err := alerts.ExportSeverity(read); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	mux := http.NewServeMux()
+	mux.Handle("GET /api/alerts", alertHandler())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		send(w, map[string]string{"status": "ok", "service": "cti"})
 	})

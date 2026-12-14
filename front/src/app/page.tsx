@@ -25,7 +25,7 @@ export default function Home() {
           <a href="#overview">Overview</a>
           <a href="#pipeline">Pipeline</a>
           <a href="#architecture">Architecture</a>
-          <Link href="/intelligence">Threat Map</Link>
+          <Link href="/intelligence">Threat Map</Link><Link href="/alerts">Alerts</Link>
         </div>
         <Link className="nav-console" href="/admin"><span className="live-dot" /> Admin console</Link>
       </nav>
@@ -88,7 +88,7 @@ export default function Home() {
         <div className="cti-workspace-links">{[["01","Threat atlas","Geographic distribution of reported incidents","/intelligence"],["02","Research console","Incident analysis, evidence graphs and NLP metrics","/admin"]].map(([number,title,description,href])=><Link key={number} href={href}><span>{number}</span><div><h3>{title}</h3><p>{description}</p></div><b aria-hidden="true">↗</b></Link>)}</div>
       </section>
 
-      <footer className="landing-footer"><Brand/><p>Automated Cyber Threat Intelligence Extraction &amp; Knowledge Graph</p><div><Link href="/intelligence">Threat Map</Link><Link href="/admin">Admin</Link></div></footer>
+      <footer className="landing-footer"><Brand/><p>Automated Cyber Threat Intelligence Extraction &amp; Knowledge Graph</p><div><Link href="/intelligence">Threat Map</Link><Link href="/alerts">Alerts</Link><Link href="/admin">Admin</Link></div></footer>
     </main>
   );
 }
