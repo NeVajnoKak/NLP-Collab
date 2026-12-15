@@ -2,8 +2,8 @@ import Link from "next/link";
 import Brand from "../components/Brand";
 
 const pipeline = [
-  { step: "01", title: "Ingest", text: "Import incident datasets and monitor cybersecurity news." },
-  { step: "02", title: "Extract", text: "Apply text classification and named entity recognition." },
+  { step: "01", title: "Ingest", text: "Import incident datasets; news monitoring is in beta preview." },
+  { step: "02", title: "Extract", text: "Explore classification and named entity recognition in the beta lab." },
   { step: "03", title: "Map", text: "Resolve explicit MITRE ATT&CK technique references." },
   { step: "04", title: "Connect", text: "Visualize relationships from documented incident records." },
 ];
@@ -36,7 +36,7 @@ export default function Home() {
         <div className="hero-copy">
           <div className="eyebrow"><span className="eyebrow-pulse" /> AUTOMATED CTI EXTRACTION &amp; KNOWLEDGE GRAPH</div>
           <h1>Cyber threat intelligence.<em> Connected.</em></h1>
-          <p className="hero-lede">A research platform for cybersecurity news monitoring, incident analysis, named entity recognition and knowledge graph visualization.</p>
+          <p className="hero-lede">A research platform for incident analysis, knowledge graph visualization and geographic intelligence, with beta previews for news monitoring and text analysis.</p>
           <div className="hero-actions">
             <Link href="/intelligence" className="primary-action">Explore intelligence <span>↗</span></Link>
             <a href="#pipeline" className="secondary-action">View pipeline <span>↓</span></a>
