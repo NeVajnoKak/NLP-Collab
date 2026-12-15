@@ -6,7 +6,7 @@ import {names} from '../ThreatMap';
 import styles from './Alerts.module.css';
 
 const levels = ['Critical','High','Medium','Low','Unknown'];
-const colors = ['#ff818c','#ffad69','#f1d36e','#52e8a4','#91aab9'];
+const colors = ['#efa0ab','#e8b18d','#e1cf8b','#91d5b4','#a7b6c9'];
 const regions = ['Africa','Asia','Europe','North America','South America','Oceania'];
 type Matches = {exact:number;shared:number;similar?:{id:string;title:string;description:string;score:number}[]};
 type Report = Incident & {matches?:Matches;measurements?:{kind:string;value:string;sentence:string}[];estimated?:boolean;level:string;reason:string;evidence:string;summary:string};
@@ -24,6 +24,7 @@ export default function Alerts({filter,revision,onMap,initialModel='expanded'}:P
  const setOffset=(start:number)=>setPage({filter,start});
  const [result,setResult]=useState<{key:string;feed?:Feed}>();
  const query=new URLSearchParams(filter);
+ query.delete('from');query.delete('to');
  const path='/api/alerts?'+new URLSearchParams({ ...Object.fromEntries(query),region,level,uniqueSources:unique?'1':'0',uniqueDescriptions:unique?'1':'0',ml:ml?'1':'0',model,offset:String(offset)});
  const key=path+'#'+revision;
  useEffect(()=>{
@@ -50,6 +51,7 @@ export default function Alerts({filter,revision,onMap,initialModel='expanded'}:P
  <header className="ct-panel-head"><div><h2>Incident alerts</h2>
  <p aria-live="polite">{feed?fmt(feed.total)+' matching records · newest first':'Historical records'}</p></div>
  <div className={styles.actions}>
+ <button onClick={()=>{setRegion('');setLevel('');setUnique(true);setModel(initialModel);setOffset(0)}}>Reset alert filters</button>
  <select aria-label="Region" value={region} onChange={e=>{setRegion(e.target.value);setOffset(0)}}>
  <option value="">All regions</option>{regions.map(r=><option key={r}>{r}</option>)}</select>
  <select aria-label="Severity" value={level} onChange={e=>select(e.target.value)}>
